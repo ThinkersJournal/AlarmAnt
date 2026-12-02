@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.4.6 — curve25519-dalek 5.1.0 (RUSTSEC-2026-0620)
+
+`Cargo.lock` only: `cargo update -p curve25519-dalek` 5.0.0 -> 5.1.0 per the PM task, no ignore line added. Verified at this branch: `cargo check --all-targets` passes, `cargo deny check advisories` reports ok, `cargo audit` lists only the already-ignored RUSTSEC-2026-0543 (chrono) and no RUSTSEC-2026-0620. The only tracked lock file is the root `Cargo.lock`.
+
 ## 0.4.5 — Android release workflow: manual dry run with a throwaway key
 
 `android-release.yml` gains `workflow_dispatch` (input `dry_run`) and a `dry-run` job: throwaway keystore and random masked password made on the runner, placeholder `google-services.json`, signed `assembleRelease`, `apksigner verify`, and a check that the APK certificate fingerprint equals the throwaway key's; APK kept one day as a workflow artifact only, no release, no tag, no repository secret. The existing `release` job is unchanged except for `if: github.event_name == 'push'` so a manual run cannot reach it. CI/docs only. Verified: see the run report (board 462 C).
