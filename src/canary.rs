@@ -107,12 +107,32 @@ pub fn canary_return<'a>(from: &str, role: &str, text: &'a str) -> Option<&'a st
     plain.then_some(token)
 }
 
+/// Whether Synapse answers.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Link {
+    Up,
+    Down,
+}
+
+/// Whether the canaries are coming back in time.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Echo {
+    Ok,
+    Late,
+}
+
 /// The fixed-shape heartbeat body.
-pub fn heartbeat_body(synapse_up: bool, canary_ok: bool) -> String {
+pub fn heartbeat_body(synapse: Link, canary: Echo) -> String {
     format!(
         r#"{{"synapse":"{}","canary":"{}","bridge":"up"}}"#,
-        if synapse_up { "up" } else { "down" },
-        if canary_ok { "ok" } else { "late" }
+        match synapse {
+            Link::Up => "up",
+            Link::Down => "down",
+        },
+        match canary {
+            Echo::Ok => "ok",
+            Echo::Late => "late",
+        }
     )
 }
 
@@ -182,12 +202,12 @@ impl HeartbeatClient {
     }
 
     /// One heartbeat.
-    pub async fn post(&self, synapse_up: bool, canary_ok: bool) -> Result<(), HeartbeatError> {
+    pub async fn post(&self, synapse: Link, canary: Echo) -> Result<(), HeartbeatError> {
         let res = self
             .client
             .post(format!("{}/heartbeat", self.base))
             .header("authorization", format!("Bearer {}", self.key))
-            .body(heartbeat_body(synapse_up, canary_ok))
+            .body(heartbeat_body(synapse, canary))
             .send()
             .await
             .map_err(|_| HeartbeatError::Unreachable)?;
@@ -257,12 +277,15 @@ note: id=a b";
     #[test]
     fn the_body_is_the_fixed_shape_the_server_accepts() {
         for (up, ok) in [(true, true), (true, false), (false, true), (false, false)] {
-            let b = heartbeat_body(up, ok);
+            let b = heartbeat_body(
+                if up { Link::Up } else { Link::Down },
+                if ok { Echo::Ok } else { Echo::Late },
+            );
             let hb = parse_heartbeat(&b).expect(&b);
             assert_eq!((hb.synapse_up, hb.canary_ok), (up, ok));
         }
         assert_eq!(
-            heartbeat_body(true, true),
+            heartbeat_body(Link::Up, Echo::Ok),
             r#"{"synapse":"up","canary":"ok","bridge":"up"}"#
         );
     }
@@ -346,14 +369,17 @@ note: id=a b";
         .unwrap();
         let base = format!("http://{}", srv.addr());
         let good = HeartbeatClient::new(&base, key).unwrap();
-        assert_eq!(good.post(true, true).await, Ok(()));
+        assert_eq!(good.post(Link::Up, Echo::Ok).await, Ok(()));
         wd.lock().unwrap().tick(1_010 + 179);
         assert!(
             !wd.lock().unwrap().is_open(Component::Pc),
             "the beat counted"
         );
         let bad = HeartbeatClient::new(&base, "wrong-key").unwrap();
-        assert_eq!(bad.post(true, true).await, Err(HeartbeatError::Refused));
+        assert_eq!(
+            bad.post(Link::Up, Echo::Ok).await,
+            Err(HeartbeatError::Refused)
+        );
         srv.shutdown().await.unwrap();
     }
 }

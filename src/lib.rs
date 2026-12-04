@@ -15,6 +15,7 @@ pub mod bridge;
 pub mod bridgeclient;
 pub mod canary;
 pub mod channel;
+pub mod cli;
 pub mod enroll;
 pub mod escalate;
 pub mod fcm;

@@ -15,8 +15,20 @@
 
 #[cfg(not(windows))]
 fn main() {
+    basics();
     eprintln!("alarmant-pc runs on Windows only");
     std::process::exit(1);
+}
+
+const USAGE: &str =
+    "usage: alarmant-pc (no arguments; configured by environment variables, see README.md)";
+
+/// `--help`, `--version` and unknown arguments, before anything is read or connected.
+fn basics() {
+    let args: Vec<String> = std::env::args().skip(1).collect();
+    if let Some(b) = alarmant::cli::env_only("alarmant-pc", USAGE, &args) {
+        std::process::exit(b.emit().into());
+    }
 }
 
 #[cfg(windows)]
@@ -231,6 +243,7 @@ mod win {
 #[cfg(windows)]
 #[tokio::main(flavor = "current_thread")]
 async fn main() {
+    basics();
     if let Err(m) = win::run().await {
         eprintln!("alarmant-pc: {m}");
         std::process::exit(1);
