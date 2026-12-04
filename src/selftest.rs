@@ -228,7 +228,10 @@ impl SelfTestStore for MemorySelfTestStore {
 /// raises a test now rather than none), run [`SelfTest::tick`], save the state, send failures to
 /// `notifier`. Returns the tick and when to call again: `retry_secs` after a failed raise, else
 /// [`SelfTest::next_wake`].
-#[allow(clippy::too_many_arguments)]
+#[allow(
+    clippy::too_many_arguments,
+    reason = "each argument is an injected dependency or setting, passed explicitly so tests can replace it"
+)]
 pub async fn run_step(
     state: &dyn SelfTestStore,
     notifier: &dyn FailureNotifier,
@@ -279,7 +282,10 @@ pub struct Schedule {
 /// Returns the number of steps run. Runtime-agnostic: the caller supplies the clock (unix
 /// seconds), the sleep (a tokio sleep, in the service) and the stop flag, which is checked
 /// before every step and again before every sleep.
-#[allow(clippy::too_many_arguments)]
+#[allow(
+    clippy::too_many_arguments,
+    reason = "each argument is an injected dependency or setting, passed explicitly so tests can replace it"
+)]
 pub async fn run_loop<Fut: Future<Output = ()>>(
     state: &dyn SelfTestStore,
     notifier: &dyn FailureNotifier,

@@ -72,7 +72,10 @@ fn lock(e: &Mutex<Escalator>) -> std::sync::MutexGuard<'_, Escalator> {
 
 /// `POST /alert` with escalation: raises the alert, then starts its timer unless the phone has
 /// already acknowledged.
-#[allow(clippy::too_many_arguments)]
+#[allow(
+    clippy::too_many_arguments,
+    reason = "each argument is an injected dependency or setting, passed explicitly so tests can replace it"
+)]
 pub async fn raise_escalating(
     escalator: &Mutex<Escalator>,
     api_key: &AckToken,
@@ -133,7 +136,10 @@ mod tests {
     }
 
     struct Ok1;
-    #[allow(clippy::manual_async_fn)]
+    #[allow(
+        clippy::manual_async_fn,
+        reason = "the test double keeps the trait's `impl Future + Send` signature as the trait writes it"
+    )]
     impl PushTransport for Ok1 {
         fn send(
             &self,
@@ -149,7 +155,10 @@ mod tests {
     }
 
     struct Down;
-    #[allow(clippy::manual_async_fn)]
+    #[allow(
+        clippy::manual_async_fn,
+        reason = "the test double keeps the trait's `impl Future + Send` signature as the trait writes it"
+    )]
     impl PushTransport for Down {
         fn send(
             &self,

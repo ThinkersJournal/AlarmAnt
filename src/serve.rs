@@ -50,7 +50,10 @@ pub struct App<T, D> {
 
 impl<T, D> App<T, D> {
     /// A new app with an in-memory escalator of `minutes` per step.
-    #[allow(clippy::too_many_arguments)]
+    #[allow(
+        clippy::too_many_arguments,
+        reason = "each argument is an injected dependency or setting, passed explicitly so tests can replace it"
+    )]
     pub fn new(
         api_key: AckToken,
         pc_key: AckToken,
@@ -437,7 +440,10 @@ mod tests {
 
     #[derive(Default)]
     struct Sent(Mutex<Vec<String>>);
-    #[allow(clippy::manual_async_fn)]
+    #[allow(
+        clippy::manual_async_fn,
+        reason = "the test double keeps the trait's `impl Future + Send` signature as the trait writes it"
+    )]
     impl PushTransport for Sent {
         fn send(
             &self,
