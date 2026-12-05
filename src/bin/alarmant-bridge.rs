@@ -26,7 +26,7 @@ use alarmant::bridge::{
     is_own_traffic, load_open, parse_envelope, reply_acked, reply_refused, save_open, utc,
 };
 use alarmant::bridgeclient::{AlertState, BridgeClient};
-use alarmant::canary::{Canary, HeartbeatClient, canary_return, canary_text};
+use alarmant::canary::{Canary, Echo, HeartbeatClient, Link, canary_return, canary_text};
 use base64::Engine;
 use base64::engine::general_purpose::STANDARD as B64;
 use serde_json::{Value, json};
@@ -240,8 +240,9 @@ fn watch(
     }
     if t >= *next_heartbeat {
         *next_heartbeat = t + HEARTBEAT_EVERY_SECS;
-        let ok = canary.ok(t);
-        if let Err(e) = rt.block_on(hb.post(synapse_up, ok)) {
+        let echo = if canary.ok(t) { Echo::Ok } else { Echo::Late };
+        let link = if synapse_up { Link::Up } else { Link::Down };
+        if let Err(e) = rt.block_on(hb.post(link, echo)) {
             eprintln!("alarmant-bridge: heartbeat not posted: {e}");
         }
     }
@@ -365,7 +366,14 @@ fn poll(
     Ok(())
 }
 
+const USAGE: &str =
+    "usage: alarmant-bridge (no arguments; configured by environment variables, see README.md)";
+
 fn main() {
+    let args: Vec<String> = std::env::args().skip(1).collect();
+    if let Some(b) = alarmant::cli::env_only("alarmant-bridge", USAGE, &args) {
+        std::process::exit(b.emit().into());
+    }
     if let Err(m) = run() {
         eprintln!("alarmant-bridge: {m}");
         std::process::exit(1);

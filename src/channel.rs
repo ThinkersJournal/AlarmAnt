@@ -183,7 +183,10 @@ mod tests {
     }
 
     struct Sent(Mutex<Vec<String>>);
-    #[allow(clippy::manual_async_fn)]
+    #[allow(
+        clippy::manual_async_fn,
+        reason = "the test double keeps the trait's `impl Future + Send` signature as the trait writes it"
+    )]
     impl PushTransport for Sent {
         fn send(
             &self,

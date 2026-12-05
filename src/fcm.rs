@@ -199,7 +199,10 @@ mod tests {
     #[test]
     fn device_token_never_prints() {
         #[derive(Debug)]
-        #[allow(dead_code)]
+        #[allow(
+            dead_code,
+            reason = "the field is read only through the derived Debug, which is what this test checks"
+        )]
         struct Holder<'a>(&'a DeviceToken);
 
         let t = DeviceToken::new("secret-token-value");

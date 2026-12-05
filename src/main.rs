@@ -248,14 +248,20 @@ async fn serve() -> Result<(), String> {
     }
 }
 
+const USAGE: &str =
+    "usage: alarmant serve | enroll|revoke --contact first|second | watchdog pause --minutes N";
+
 #[tokio::main]
 async fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
+    if let Some(b) = alarmant::cli::basic("alarmant", USAGE, &args) {
+        return ExitCode::from(b.emit());
+    }
     let result = match args.first().map(String::as_str) {
         Some("serve") if args.len() == 1 => serve().await,
         Some("enroll" | "revoke") => client(&args).await,
         Some("watchdog") => pause(&args).await,
-        _ => Err("usage: alarmant serve | enroll|revoke --contact first|second | watchdog pause --minutes N".to_owned()),
+        _ => return ExitCode::from(alarmant::cli::Basic::Refuse(USAGE.to_owned()).emit()),
     };
     match result {
         Ok(()) => ExitCode::SUCCESS,

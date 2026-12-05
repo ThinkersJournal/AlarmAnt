@@ -14,8 +14,8 @@ use crate::pcclient::Siren;
 pub const CHECK_SECS: u64 = 60;
 /// Consecutive failed checks that sound the siren, and good ones that end it.
 pub const THRESHOLD: u32 = 3;
-/// The fixed text `GET /health` answers.
-pub const HEALTH_TEXT: &str = "ok";
+/// The fixed text `GET /health` answers (defined beside the client that checks it).
+pub use crate::pcclient::HEALTH_TEXT;
 
 /// What a check result changed.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

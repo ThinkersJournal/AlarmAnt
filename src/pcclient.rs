@@ -50,6 +50,9 @@ impl fmt::Display for PcError {
 
 impl std::error::Error for PcError {}
 
+/// The fixed text `GET /health` answers.
+pub const HEALTH_TEXT: &str = "ok";
+
 /// Whether a key may be sent to `base`: https anywhere, plain http only to this machine.
 pub fn base_allowed(base: &str) -> bool {
     if base.starts_with("https://") {
@@ -149,11 +152,7 @@ impl PcClient {
         else {
             return false;
         };
-        res.status().as_u16() == 200
-            && res
-                .text()
-                .await
-                .is_ok_and(|t| t.trim() == crate::hostwatch::HEALTH_TEXT)
+        res.status().as_u16() == 200 && res.text().await.is_ok_and(|t| t.trim() == HEALTH_TEXT)
     }
 
     /// The operator's Acknowledge for one alert.

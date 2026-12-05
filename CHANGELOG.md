@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.5.0 — lock and lint tidy
+
+Lock: pin-project-lite 0.2.17 (yanked) -> 0.2.19. Every `allow` attribute now states its reason (portfolio GOV-010). ROADMAP A17 updated: the bridge already wires the canary and heartbeat (not run live).
+ ROADMAP A14 states the fallback if synapse has no chrono-free client: our own by 2027-01-09. All three binaries answer `--help` and `--version` and exit 2 on arguments they do not know (usage errors of `alarmant` were exit 1).
+Breaking: `heartbeat_body` and `HeartbeatClient::post` take `Link` and `Echo` instead of two bools.
+
 ## 0.4.7 — dependencies: synapsed-client rc.279; chrono advisory ignore renewed once
 
 `synapsed-client` 6.0.0-rc.266 -> rc.279 (lock also: `synapse` and `synapse-security` rc.279, `auto-discovery` 0.3.6, `redb` 5.0.1). The RUSTSEC-2026-0543 (chrono unmaintained) ignore in `deny.toml` is renewed once, to 2027-01-16 (PM, CireSnave 2026-12-04, board 553 A). With only that ignore removed, `cargo deny check advisories` still fails: chrono arrives through `synapsed-client`, `synapse-security` and `synapse`. ROADMAP row A14: drop it when synapse publishes the chrono-free client.
