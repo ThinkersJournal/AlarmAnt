@@ -5,13 +5,7 @@ all-features = true
 
 [advisories]
 version = 2
-# RUSTSEC-2026-0543 (chrono 0.4.45 unmaintained, no safe upgrade): a maintenance advisory, not a vulnerability. chrono arrives only
-# through synapsed-client rc.279 -> synapse-security/synapse; AlarmAnt's own code does not use it. Renewed ONCE (PM, CireSnave
-# 2026-12-04, board 553 A): EXPIRES 2027-01-16, do not renew again. The date is the dependency's, not AlarmAnt's: drop the ignore when
-# synapse publishes the chrono-free client (ROADMAP row A14).
-ignore = [
-    { id = "RUSTSEC-2026-0543", reason = "chrono kept by synapse's client crate until its chrono-free release; renewed once (PM, CireSnave 2026-12-04, board 553 A); expires 2027-01-16; exit = ROADMAP row A14" },
-]
+ignore = []
 
 [licenses]
 version = 2
