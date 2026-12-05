@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.5.1 — Changed
+
+- PersistAnt (`persistant`) moves from 0.17.12 to 0.19.0. AlarmAnt opens no database (only the file-system store, `src/persist.rs`), so the 0.19.0 TLS-by-default change does not apply; no code change.
+- The lane working note HANDOFF.md is no longer tracked.
+
 ## 0.5.0 — lock and lint tidy
 
 Lock: pin-project-lite 0.2.17 (yanked) -> 0.2.19. Every `allow` attribute now states its reason (portfolio GOV-010). ROADMAP A17 updated: the bridge already wires the canary and heartbeat (not run live).
