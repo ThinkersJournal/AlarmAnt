@@ -1,4 +1,6 @@
-# Patent sweep: AlarmAnt 0.4 (first run at 0.0.0 @ 88ad9d4, no code yet)
+# Patent sweep: AlarmAnt 0.5 (first run at 0.0.0 @ 88ad9d4, no code yet)
+
+0.5 line (checked 2026-12-06): the `src/` diff from 0.4.5 (2c1f127) to 0.5.2 (bb7c051) is `--help`/`--version` handling, two heartbeat flags made enums (same text on the wire), a moved constant and lint reasons; no new mechanism, so no new search was run. Mechanisms added during the 0.4 line are read in the other `PATENT-*.md` files. The status below is unchanged: the sweep is INCOMPLETE.
 
 Date: 2026-10-26 (first pass), 2026-10-27 (second pass); Run by: AlarmAnt lane, Sonnet 5.5; Method: AI-assisted web search, then independent claims read in full with `tools/patent-claims.py` (Google Patents pages); NOT legal advice; NOT a freedom-to-operate opinion. There is no attorney.
 
