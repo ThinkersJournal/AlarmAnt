@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.5.3 — Changed
+
+Patent sweep record names the 0.5 line (WSP-013), with what was checked; ROADMAP row A19 records the two portfolio reds. Documentation only.
+
 ## 0.5.2 — Changed
 
 - `synapsed-client` moves from 6.0.0-rc.279 to rc.280 (lock also: `synapse` and `synapse-security` rc.280). chrono, `iana-time-zone`, `iana-time-zone-haiku` and `android_system_properties` leave the lock file.
