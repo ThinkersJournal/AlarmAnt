@@ -7,6 +7,7 @@
 //! `ALARMANT_SERVICE_ACCOUNT_FILE`, `ALARMANT_API_KEY`, `ALARMANT_PC_KEY`, `ALARMANT_ADMIN_KEY` or
 //! `ALARMANT_ADMIN_KEY_FILE`, optional `ALARMANT_ADMIN_ADDR` (loopback, default 127.0.0.1:9100) and
 //! `ALARMANT_MINUTES` (default 5), `ALARMANT_HEARTBEAT_KEY` (turns the watchdog on: `POST /heartbeat`; must differ from every other key), `ALARMANT_RATE_PER_HOUR` and `ALARMANT_RATE_PER_DAY` (alerts a key owner may raise; default 6 and 20), and `ALARMANT_TLS_CERT_FILE` + `ALARMANT_TLS_KEY_FILE` (PEM; both or neither) to serve HTTPS itself.
+//! `ALARMANT_SELFTEST_AT` (`HH:MM` UTC) turns the daily self-test on; `ALARMANT_SELFTEST_DEADLINE_MINUTES` (default 60) is how long it may stay unacknowledged. A failed self-test is only logged to standard error.
 //! `ALARMANT_TLS_SELF_SIGNED_NAMES` (IPs and host names, comma-separated) instead makes a self-signed pair in the data directory. For `enroll`, `ALARMANT_PUBLIC_URL`
 //! (the `https://` address the phone uses) makes the client print the full enrol link, with the pin when a self-signed pair exists in `ALARMANT_DATA_DIR`. The client commands read the admin key and address the same way.
 
@@ -21,10 +22,12 @@ use alarmant::adminapi::{AdminConfig, admin_key_from_file, admin_routes, bind_lo
 use alarmant::auth::ServiceAccount;
 use alarmant::persist::{
     Disk, PersistedAlerts, PersistedDevices, PersistedEnrollments, PersistedEscalations,
+    PersistedSelfTest,
 };
 use alarmant::push::HttpPushTransport;
 use alarmant::routes::{api_key_from_value, system_clock};
-use alarmant::serve::{App, public_server, tick_once};
+use alarmant::selftest::{LogNotifier, Schedule};
+use alarmant::serve::{App, public_server, selftest_loop, tick_once};
 use alarmant::wire::EscalationConfig;
 use httpant_server::Server;
 
@@ -170,6 +173,14 @@ async fn serve() -> Result<(), String> {
         }
     };
 
+    let selftest = match env("ALARMANT_SELFTEST_AT") {
+        None => None,
+        Some(at) => Some((
+            Schedule::parse(&at, env("ALARMANT_SELFTEST_DEADLINE_MINUTES").as_deref())?,
+            PersistedSelfTest::open(&disk).map_err(|e| e.to_string())?,
+        )),
+    };
+
     let clock = system_clock();
     let escalations = PersistedEscalations::open(&disk).map_err(|e| e.to_string())?;
     let mut app = App::new(
@@ -238,14 +249,34 @@ async fn serve() -> Result<(), String> {
         .await
         .map_err(|_| "the public address could not be bound")?;
     eprintln!("alarmant: serving; escalation step {minutes} min");
-    loop {
-        tokio::time::sleep(TICK).await;
-        for (_, r) in tick_once(&app, clock()).await {
-            if let Err(e) = r {
-                eprintln!("alarmant: second contact push failed: {e:?}");
+    let escalation = async {
+        loop {
+            tokio::time::sleep(TICK).await;
+            for (_, r) in tick_once(&app, clock()).await {
+                if let Err(e) = r {
+                    eprintln!("alarmant: second contact push failed: {e:?}");
+                }
             }
         }
-    }
+    };
+    // Side by side, so a slow self-test push never delays an escalation timer.
+    let daily = async {
+        match &selftest {
+            Some((schedule, state)) => {
+                selftest_loop(
+                    &app,
+                    state,
+                    &LogNotifier,
+                    schedule,
+                    |secs| tokio::time::sleep(Duration::from_secs(secs)),
+                    &|| false,
+                )
+                .await;
+            }
+            None => eprintln!("alarmant: no daily self-test (ALARMANT_SELFTEST_AT is not set)"),
+        }
+    };
+    tokio::join!(daily, escalation).1
 }
 
 const USAGE: &str =

@@ -163,3 +163,37 @@ fn the_server_has_no_route_that_takes_a_phone_or_pc_status() {
         "a public route was added or removed; re-read PATENT-SWEEP 13-22 first"
     );
 }
+
+#[test]
+fn the_self_test_has_no_way_to_escalate_or_choose_a_push_provider() {
+    let src = read("src/selftest.rs");
+    let code = &src[..src.find("#[cfg(test)]").unwrap()];
+    assert!(code.contains("raise_authorised"));
+    for banned in [
+        "Escalator",
+        "escalate::",
+        "wire::",
+        "Dispatcher",
+        "PcAlarmBoard",
+        "raise_escalating",
+        "HttpPushTransport",
+    ] {
+        assert_eq!(count(code, banned), 0, "{banned}");
+    }
+}
+
+#[test]
+fn the_phone_does_not_treat_a_self_test_differently() {
+    for (name, src) in kotlin_files() {
+        let low = src.to_lowercase();
+        for word in ["self-test", "selftest", "self_test"] {
+            for line in low.lines().filter(|l| l.contains(word)) {
+                let l = line.trim_start();
+                assert!(
+                    l.starts_with("//") || l.starts_with('*') || l.starts_with("/*"),
+                    "{name}: the app's code mentions the self-test: {line}"
+                );
+            }
+        }
+    }
+}

@@ -28,6 +28,7 @@ use crate::escalate::{EscalationRecord, EscalationStore};
 use crate::fcm::DeviceToken;
 use crate::raise::{Device, DeviceRegistry};
 use crate::register::{DeviceStore, MemoryDevices};
+use crate::selftest::{SelfTest, SelfTestStore};
 use crate::{AlertState, Stage};
 
 /// Why a data directory could not be opened. Fixed text; never a stored value.
@@ -132,6 +133,48 @@ const DEVICES: &str = "devices.json";
 const ALERTS: &str = "alerts.json";
 const ENROLLMENTS: &str = "enrollments.json";
 const ESCALATIONS: &str = "escalations.json";
+const SELFTEST: &str = "selftest.json";
+
+/// [`SelfTestStore`] on disk (`selftest.json`), so a restart neither raises a second test nor loses
+/// a pending verdict.
+#[derive(Debug)]
+pub struct PersistedSelfTest {
+    disk: Arc<Disk>,
+    json: Mutex<Option<String>>,
+}
+
+impl PersistedSelfTest {
+    pub fn open(disk: &Arc<Disk>) -> Result<Self, PersistError> {
+        let json = match disk.load(SELFTEST)? {
+            None => None,
+            Some(v) => {
+                let text = v.to_string();
+                SelfTest::from_json(&text).map_err(|_| PersistError::Corrupt)?;
+                Some(text)
+            }
+        };
+        Ok(PersistedSelfTest {
+            disk: Arc::clone(disk),
+            json: Mutex::new(json),
+        })
+    }
+}
+
+impl SelfTestStore for PersistedSelfTest {
+    fn load(&self) -> Option<String> {
+        self.json.lock().unwrap_or_else(|p| p.into_inner()).clone()
+    }
+
+    fn save(&self, json: &str) {
+        let mut held = self.json.lock().unwrap_or_else(|p| p.into_inner());
+        if held.as_deref() == Some(json) {
+            return;
+        }
+        let v: Value = serde_json::from_str(json).expect("SelfTest::to_json writes JSON");
+        self.disk.save(SELFTEST, &v);
+        *held = Some(json.to_owned());
+    }
+}
 
 impl PersistedDevices {
     pub fn open(disk: &Arc<Disk>) -> Result<Self, PersistError> {
@@ -687,6 +730,31 @@ mod tests {
         std::fs::write(&path, br#"[{"fcm_token":"x","ack_digest":"nothex"},null]"#).unwrap();
         assert_eq!(
             PersistedDevices::open(&disk).err(),
+            Some(PersistError::Corrupt)
+        );
+    }
+
+    #[test]
+    fn self_test_state_survives_a_restart_and_a_corrupt_file_is_refused() {
+        let dir = tempfile::tempdir().unwrap();
+        let json = SelfTest {
+            last_slot: Some(7),
+            alert_id: Some("a-1".into()),
+            reported: false,
+        }
+        .to_json();
+        let disk = Disk::open(dir.path()).unwrap();
+        let s = PersistedSelfTest::open(&disk).unwrap();
+        assert_eq!(s.load(), None);
+        s.save(&json);
+        let s = PersistedSelfTest::open(&disk).unwrap();
+        assert_eq!(
+            SelfTest::from_json(&s.load().unwrap()),
+            SelfTest::from_json(&json)
+        );
+        disk.save(SELFTEST, &json!({"reported": "yes"}));
+        assert_eq!(
+            PersistedSelfTest::open(&disk).err(),
             Some(PersistError::Corrupt)
         );
     }

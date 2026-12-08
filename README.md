@@ -1,6 +1,6 @@
 # AlarmAnt
 
-An emergency alert that cannot be ignored. A small sender raises a high-priority push; an Android app answers by playing an alarm on the alarm volume stream at maximum, showing a full-screen alert, and repeating until a person taps Acknowledge. If nobody acknowledges in time it escalates to a second person. A daily self-test proves the whole chain still works.
+An emergency alert that cannot be ignored. A small sender raises a high-priority push; an Android app answers by playing an alarm on the alarm volume stream at maximum, showing a full-screen alert, and repeating until a person taps Acknowledge. If nobody acknowledges in time it escalates to a second person. A daily self-test proves the whole chain still works (turn it on with `ALARMANT_SELFTEST_AT=HH:MM`, UTC; `ALARMANT_SELFTEST_DEADLINE_MINUTES`, default 60). A failed self-test is only logged on the server: nobody is actively told, so read the log.
 
 Status: pre-release, not yet run live end to end. This repository holds the sender (server, `alarmant` binary, escalation chain first app, second app, PC alarm), the Windows PC alarm program `alarmant-pc`, the Android app, and the charter, roadmap and patent record (see `ROADMAP.md`). Tests pass in CI (Rust unit tests; Android build, lint, unit and emulator tests), but nothing has been run against a real Firebase project or a real phone yet. The crates.io name `alarmant` is published at 0.0.0 only (checked 2026-11-16).
 
@@ -8,6 +8,6 @@ Enrolling a phone: the app accepts only an `https://` server address (the enrolm
 
 Watchdog and the Synapse bridge (not run live): the server turns the watchdog on with `ALARMANT_HEARTBEAT_KEY` (`POST /heartbeat`; a key of its own that must differ from every other key and can post heartbeats and nothing else; fixed deadlines, no learning). A planned stop is announced with `alarmant watchdog pause --minutes N` (1 to 60, audited), which uses the admin key like the other client commands. `alarmant-bridge` runs beside `synapsed` and needs `SYNAPSE_HOME`, `ALARMANT_BRIDGE_SERVER` (an `https://` address), `ALARMANT_BRIDGE_KEY` and `ALARMANT_BRIDGE_STATE_DIR`; optional `ALARMANT_BRIDGE_ROLE` (default `alarmant-bridge`; it refuses `alarmant`, which is the lane's own role, because claiming it kills that session), `ALARMANT_BRIDGE_ACCOUNT` (default `ciresnave`) and `ALARMANT_BRIDGE_SERVER_CERT_FILE` (a pinned self-signed certificate). Keys are read from the environment, never from arguments, and are never printed. Detail: `docs/SYNAPSE-ADAPTER.md`.
 
-Shared by many portfolio projects (CireSnave, 2026-10-26: "Many of our projects will likely need that"). The Android app needs battery optimisation switched off for that one app; the daily self-test tells us when it stops waking.
+Shared by many portfolio projects (CireSnave, 2026-10-26: "Many of our projects will likely need that"). The Android app needs battery optimisation switched off for that one app; an unacknowledged daily self-test, found in the server log, shows when it stops waking.
 
 Licence: MIT OR Apache-2.0.
