@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.5.5 — A6: the daily self-test runs in `alarmant serve`
+
+- A6: `ALARMANT_SELFTEST_AT` (`HH:MM` UTC) turns the daily self-test on, with `ALARMANT_SELFTEST_DEADLINE_MINUTES` (default 60). It raises an ordinary alert to the first contact, never escalates, and keeps its state in `selftest.json`. **A failed self-test is only logged on standard error**; nobody is actively told. New: `selftest::LogNotifier`, `Schedule::parse`, `persist::PersistedSelfTest`, `serve::selftest_loop`. Tested with fake transports and a simulated clock; not run live.
+
 ## 0.5.4 — serde_json 1.0.157; portfolio check at CodeRipper 0.48.20
 
 Lock moves serde_json 1.0.154 to 1.0.157 (RUSTSEC-2026-0649/0650); no manifest change, as `raw_value` is not enabled here. The advisory portfolio workflow pin moves from CodeRipper 0.48.1 to 0.48.20, which carries the reviewed SEC-002 waiver for the test literal (A19).

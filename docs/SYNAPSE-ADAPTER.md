@@ -129,7 +129,7 @@ Fixed text, same alert path, same single priority (no levels): title `AlarmAnt w
 
 ### 5.4 How the watchdog proves it is itself alive
 
-* The phone server already runs a **daily self-test** (A6) that exercises the chain; it stays and is the existing proof of the VPS path. A failed self-test goes to the failure notifier, which is not the phone.
+* The phone server already runs a **daily self-test** (A6) that exercises the chain; it stays and is the existing proof of the VPS path. A failed self-test is only logged on the server; nobody is actively told.
 * Observer B (in `alarmant-pc`) proves the VPS is answering every minute; if it is not, the PC sounds and logs locally. Observer A is the VPS's own check of the PC, so each side watches the other.
 * **What A and B alone do not cover:** the VPS and the PC down together, or the VPS down while the PC is off. Only observer C covers that, and **until CireSnave has created its account and the pings are configured, a double failure is silent.** C is in the design; its activation is his (section 5.6).
 * The watchdog's own failures are audited (heartbeat route errors, key rejected, store unreadable), and a watchdog that cannot start refuses to start, loudly, rather than run blind.
