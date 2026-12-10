@@ -31,7 +31,7 @@ Only the holder of a live enrollment code, which only the operator with shell ac
 ## 4a. Failure when registration is missing
 
 - `POST /alert`: 409 `NoDevice` (built). The caller knows at once, which beats a silent alert.
-- Daily self-test (A6): its raise fails the same way and goes to the failure notifier, which is not the phone (A6 design), so the operator hears about it by the channel board 389 chooses.
+- Daily self-test (A6): its raise fails the same way and goes to the failure notifier, which is not the phone (A6 design), which today only logs it on the server; nobody is actively told.
 - Phone: with no `ack_base_url` / `device_token`, `AckWorker` today retries forever. Proposal: the Setup screen shows MISSING "Registered with sender", and an ack that cannot be sent for lack of registration is kept and retried only after registration exists (still never dropped: the alarm must stop locally whatever the network or registration state).
 
 ## 5. What is stored where (PersistAnt; `DeviceRegistry` and `AlertStore` backends)

@@ -26,6 +26,7 @@ use crate::routes::{
     register_route,
 };
 use crate::second::SecondError;
+use crate::selftest::{FailureNotifier, Schedule, SelfTestStore, run_loop};
 use crate::watchstate::{WatchState, watchdog_step};
 use crate::wire::{acknowledge_escalating, raise_escalating};
 
@@ -394,6 +395,35 @@ fn pc_ack_route<T, D>(server: Server, app: &App<T, D>) -> Server {
     })
 }
 
+/// The daily self-test on the app's own devices, push client, alert store and clock. It is handed
+/// no escalator, dispatcher or PC board, so a test never goes further than the first contact.
+pub async fn selftest_loop<T, D, Fut>(
+    app: &App<T, D>,
+    state: &dyn SelfTestStore,
+    notifier: &dyn FailureNotifier,
+    schedule: &Schedule,
+    sleep: impl Fn(u64) -> Fut,
+    stop: &dyn Fn() -> bool,
+) -> u64
+where
+    T: PushTransport,
+    D: DeviceRegistry,
+    Fut: Future<Output = ()>,
+{
+    run_loop(
+        state,
+        notifier,
+        &*app.devices,
+        &*app.transport,
+        &*app.alerts,
+        schedule,
+        &*app.clock,
+        sleep,
+        stop,
+    )
+    .await
+}
+
 /// One timer step at `now`: fires every due timeout, then sends the queued second-contact pushes.
 /// Returns how each second push went, for the audit trail.
 pub async fn tick_once<T, D>(app: &App<T, D>, now: u64) -> Vec<(String, Result<(), SecondError>)>
@@ -750,6 +780,129 @@ mod tests {
         now.store(2000, Ordering::SeqCst);
         assert!(tick_once(&app, 2000).await.is_empty());
         assert_eq!(app.transport.0.lock().unwrap().len(), 1);
+    }
+
+    #[derive(Default)]
+    struct Notes(Mutex<Vec<String>>);
+    impl FailureNotifier for Notes {
+        fn verdict_failed(&self, v: crate::selftest::Verdict, _: Option<&str>) {
+            self.0.lock().unwrap().push(format!("{v:?}"));
+        }
+        fn raise_failed(&self, e: &crate::raise::RaiseError) {
+            self.0.lock().unwrap().push(format!("raise {e:?}"));
+        }
+    }
+
+    const SCHEDULE: Schedule = Schedule {
+        at_secs: 0,
+        deadline_secs: 600,
+        retry_secs: 300,
+    };
+
+    /// `n` steps of the service's self-test loop, running the escalation timer during every sleep.
+    async fn self_test_steps<T>(
+        app: &App<T, MemoryDevices>,
+        now: &Arc<AtomicU64>,
+        state: &crate::selftest::MemorySelfTestStore,
+        notes: &Notes,
+        n: u64,
+    ) where
+        T: PushTransport + Send + Sync + 'static,
+    {
+        let slept = AtomicU64::new(0);
+        selftest_loop(
+            app,
+            state,
+            notes,
+            &SCHEDULE,
+            |secs| {
+                let t = now.fetch_add(secs, Ordering::SeqCst) + secs;
+                slept.fetch_add(1, Ordering::SeqCst);
+                async move {
+                    assert!(tick_once(app, t).await.is_empty(), "no second push");
+                }
+            },
+            &|| slept.load(Ordering::SeqCst) >= n,
+        )
+        .await;
+    }
+
+    fn assert_never_escalated<T, D>(app: &App<T, D>) {
+        let e = app.escalator.lock().unwrap();
+        assert_eq!(e.next_due(), None);
+        for stage in [Stage::First, Stage::SecondApp, Stage::PcAlarm] {
+            assert!(e.at_stage(stage).is_empty());
+        }
+        assert!(app.board.active(&*app.alerts).is_empty());
+    }
+
+    #[tokio::test]
+    async fn a_missed_self_test_is_only_noted_and_never_escalates() {
+        let now = Arc::new(AtomicU64::new(100_000));
+        let app = app(Arc::clone(&now));
+        let (state, notes) = Default::default();
+        self_test_steps(&app, &now, &state, &notes, 3).await;
+        assert_eq!(*notes.0.lock().unwrap(), vec!["NotAcked".to_owned()]);
+        let sent = app.transport.0.lock().unwrap();
+        assert_eq!(sent.len(), 1);
+        assert!(sent[0].starts_with("p1:"), "the first contact only");
+        assert_never_escalated(&app);
+    }
+
+    struct Down;
+    impl PushTransport for Down {
+        fn send(
+            &self,
+            _: &DeviceToken,
+            _: &AlertMessage,
+        ) -> impl Future<Output = Result<PushReceipt, PushError>> + Send {
+            std::future::ready(Err(PushError::Transient("down".into())))
+        }
+    }
+
+    #[tokio::test]
+    async fn a_push_failure_is_only_noted_and_never_escalates() {
+        let now = Arc::new(AtomicU64::new(100_000));
+        let base = app(Arc::clone(&now));
+        let clock = Arc::clone(&base.clock);
+        let app = App::new(
+            base.api_key,
+            base.pc_key,
+            base.devices,
+            base.alerts,
+            base.enrollments,
+            Arc::new(Down),
+            1,
+            clock,
+        );
+        let (state, notes) = Default::default();
+        self_test_steps(&app, &now, &state, &notes, 2).await;
+        assert_eq!(
+            *notes.0.lock().unwrap(),
+            vec!["raise Transient".to_owned(); 2]
+        );
+        assert_never_escalated(&app);
+    }
+
+    #[tokio::test]
+    async fn the_phones_acknowledge_passes_the_self_test() {
+        let now = Arc::new(AtomicU64::new(100_000));
+        let app = app(Arc::clone(&now));
+        let srv = public_server(&app).bind("127.0.0.1:0").await.unwrap();
+        let base = format!("http://{}", srv.addr());
+        let (state, notes) = Default::default();
+        // one step without sleeping past the deadline: stop right after the raise
+        let raised = std::sync::atomic::AtomicBool::new(false);
+        selftest_loop(&app, &state, &notes, &SCHEDULE, |_| async {}, &|| {
+            raised.swap(true, Ordering::SeqCst)
+        })
+        .await;
+        let id = app.transport.0.lock().unwrap()[0][3..].to_owned();
+        let (st, _) = call(&base, "POST", &format!("/ack/{id}"), "Bearer ack1", "").await;
+        assert_eq!(st, 200);
+        self_test_steps(&app, &now, &state, &notes, 2).await;
+        assert!(notes.0.lock().unwrap().is_empty());
+        assert_never_escalated(&app);
     }
 
     #[tokio::test]

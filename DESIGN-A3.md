@@ -16,7 +16,7 @@ Constraints: PATENT-SWEEP.md 1 (override per app, always on while installed), 2 
 - Battery optimisation exemption: `ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS` (allowed for a sideloaded app; ROADMAP A7).
 - Full-screen intent permission (`USE_FULL_SCREEN_INTENT`): on Android 14 and later the user may have to enable it in settings.
 - Notification permission (`POST_NOTIFICATIONS`, Android 13+).
-- The walkthrough re-reads each grant at every launch and shows what is missing; a missing grant is the main silent-failure cause (ROADMAP risks), so A6 reports it.
+- The walkthrough re-reads each grant at every launch and shows what is missing; a missing grant is the main silent-failure cause (ROADMAP risks), the A6 self-test sees it only as a missing Acknowledge, which the server logs; the phone reports nothing about its grants.
 
 ## Choices
 - Kotlin, current stable Android Gradle Plugin and AndroidX at build time (latest-versions rule); minSdk to be set from the oldest phone CireSnave cares about, default 26.

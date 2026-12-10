@@ -184,6 +184,21 @@ pub trait FailureNotifier {
     fn raise_failed(&self, error: &RaiseError);
 }
 
+/// The service's notifier: one line on standard error and nothing else. Nobody is actively told of
+/// a failed self-test; the operator has to read the log.
+#[derive(Debug, Clone, Copy, Default)]
+pub struct LogNotifier;
+
+impl FailureNotifier for LogNotifier {
+    fn verdict_failed(&self, verdict: Verdict, alert_id: Option<&str>) {
+        let id = alert_id.unwrap_or("unknown");
+        eprintln!("alarmant: self-test failed: {verdict:?} alert={id}");
+    }
+    fn raise_failed(&self, error: &RaiseError) {
+        eprintln!("alarmant: self-test could not be raised: {error:?}");
+    }
+}
+
 /// Sends every failure in `tick` to `notifier` and returns how many it sent. A passed test and a
 /// successful raise send nothing.
 pub fn notify_failures(
@@ -205,13 +220,13 @@ pub fn notify_failures(
     sent
 }
 
-/// Durable home for [`SelfTest`] state (a PersistAnt-backed implementation comes with the service).
+/// Durable home for [`SelfTest`] state (on disk: [`crate::persist::PersistedSelfTest`]).
 pub trait SelfTestStore {
     fn load(&self) -> Option<String>;
     fn save(&self, json: &str);
 }
 
-/// In-memory [`SelfTestStore`], for tests and until PersistAnt is wired.
+/// In-memory [`SelfTestStore`], for tests.
 #[derive(Debug, Default)]
 pub struct MemorySelfTestStore(std::sync::Mutex<Option<String>>);
 
@@ -275,6 +290,39 @@ pub struct Schedule {
     pub deadline_secs: u64,
     /// Seconds to wait before retrying a failed raise.
     pub retry_secs: u64,
+}
+
+/// Seconds between retries of a raise that failed.
+pub const RETRY_SECS: u64 = 300;
+
+impl Schedule {
+    /// Reads the service settings: `at` is `HH:MM` UTC; `deadline_minutes` is 1 to 1439, default 60.
+    pub fn parse(at: &str, deadline_minutes: Option<&str>) -> Result<Schedule, &'static str> {
+        const AT: &str = "the self-test time must be HH:MM (UTC)";
+        const DEADLINE: &str = "the self-test deadline must be 1 to 1439 minutes";
+        let two = |s: &str, max: u64| {
+            (s.len() == 2 && s.bytes().all(|b| b.is_ascii_digit()))
+                .then(|| s.parse::<u64>().ok())
+                .flatten()
+                .filter(|n| *n <= max)
+        };
+        let (h, m) = at.trim().split_once(':').ok_or(AT)?;
+        let (h, m) = (two(h, 23).ok_or(AT)?, two(m, 59).ok_or(AT)?);
+        let minutes = match deadline_minutes {
+            None => 60,
+            Some(d) => d
+                .trim()
+                .parse::<u64>()
+                .ok()
+                .filter(|n| (1..DAY / 60).contains(n))
+                .ok_or(DEADLINE)?,
+        };
+        Ok(Schedule {
+            at_secs: h * 3600 + m * 60,
+            deadline_secs: minutes * 60,
+            retry_secs: RETRY_SECS,
+        })
+    }
 }
 
 /// Runs [`run_step`] until `stop` says so, sleeping between steps for `sleep(secs)`: the time to
@@ -736,6 +784,24 @@ mod tests {
             2,
             "each failed raise is reported"
         );
+    }
+
+    #[test]
+    fn the_schedule_settings_are_parsed_strictly() {
+        let s = Schedule::parse("07:30", None).unwrap();
+        assert_eq!((s.at_secs, s.deadline_secs), (27_000, 3600));
+        assert_eq!(
+            Schedule::parse("23:59", Some("1439"))
+                .unwrap()
+                .deadline_secs,
+            86_340
+        );
+        for at in ["", "7:30", "24:00", "07:60", "0730", "07:30:00", "+7:30"] {
+            assert!(Schedule::parse(at, None).is_err(), "{at:?}");
+        }
+        for d in ["0", "1440", "-1", "x", ""] {
+            assert!(Schedule::parse("07:00", Some(d)).is_err(), "{d:?}");
+        }
     }
 
     #[test]
