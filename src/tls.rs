@@ -6,7 +6,7 @@
 //! A home LAN has no public certificate, so `ALARMANT_TLS_SELF_SIGNED_NAMES` (comma-separated IPs and
 //! host names) makes the server create a self-signed certificate once in `ALARMANT_DATA_DIR` and reuse it;
 //! the enrol link then carries the certificate's SHA-256 (`f=`) and the phone accepts only that certificate
-//! (`PATENT-TLS-PIN-READING.md`, constraints T1 to T5: the phone makes no certificate request, nothing is
+//! (the private patent record, constraints T1 to T5: the phone makes no certificate request, nothing is
 //! signed or rotated, the pin is one value in the link).
 //!
 //! Errors are fixed text: they never carry the key, a path's contents or a library message.

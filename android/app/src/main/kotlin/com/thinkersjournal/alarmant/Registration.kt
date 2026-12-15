@@ -11,7 +11,7 @@ import java.net.URLDecoder
 /**
  * One-time enrolment with the sender (DESIGN-REGISTRATION section 2, slice h): POST /register with the
  * enrolment code as the bearer, keep the ack token it answers with. Nothing here reports a status other
- * than the phone's own call (PATENT-SWEEP constraint 13); the code, FCM token and ack token are never
+ * than the phone's own call (the private patent record constraint 13); the code, FCM token and ack token are never
  * logged, and a failure shows fixed text only.
  */
 object Registration {

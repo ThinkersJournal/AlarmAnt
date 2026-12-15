@@ -17,7 +17,7 @@ pub const MAX_TITLE_CHARS: usize = 100;
 /// Longest accepted body, in characters. FCM data messages are capped at 4 KB in total.
 pub const MAX_BODY_CHARS: usize = 1000;
 
-/// The phone an alert goes to. One device per recipient (PATENT-SWEEP constraint 10).
+/// The phone an alert goes to. One device per recipient (the private patent record constraint 10).
 #[derive(Debug, Clone)]
 pub struct Device {
     pub push_token: DeviceToken,

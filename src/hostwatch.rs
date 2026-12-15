@@ -4,7 +4,7 @@
 //! and writes a terminal notice; 3 good checks in a row end it. The PC cannot reach the phone
 //! without the server, so this is a local alarm only.
 //!
-//! Binding limits (board 490 C; PATENT-SWEEP S4, S6, S7): fixed counts, no learning, no score;
+//! Binding limits (board 490 C; the private patent record S4, S6, S7): fixed counts, no learning, no score;
 //! nothing here is sent to the server, is a presence probe of the phone, or feeds escalation. The
 //! check sends no key and the server records nothing about it.
 

@@ -2,7 +2,7 @@
 //! The PC alarm program's logic, free of the operating system: ask the server, start and stop a
 //! siren, acknowledge on the operator's say-so.
 //!
-//! Constraints 17 to 22 (`PATENT-PC-ALARM-READING.md`): the program only **asks** (`GET /pc/alarm`)
+//! Constraints 17 to 22 (the private patent record): the program only **asks** (`GET /pc/alarm`)
 //! and sends one kind of message, an Acknowledge when the operator stops the alarm on purpose
 //! (`POST /pc/ack/:id`). It sends no status of any kind: not that it polled, sounded, failed to
 //! sound or was dismissed. The server's answer is only a list of alert ids; volume, unmute and the

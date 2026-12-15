@@ -58,9 +58,9 @@ Refusals say what, never echo the text. A page the human never acknowledges prod
 
 Ruling 1: *"Acknowledgement should always mean 'seen and being dealt with'... every place we can ack we should also be able to nack"*. AlarmAnt's Acknowledge button already means that: the human taps it and the alert ends. Two consequences:
 
-* **Receipt is Synapse's, never AlarmAnt's.** AlarmAnt does not read, record or forward "delivered", "seen" or any phone or PC fetch (PATENT-SWEEP constraint 13: the server never records a phone or PC fetch). The only thing that goes back is the Acknowledge.
+* **Receipt is Synapse's, never AlarmAnt's.** AlarmAnt does not read, record or forward "delivered", "seen" or any phone or PC fetch (the private patent record constraint 13: the server never records a phone or PC fetch). The only thing that goes back is the Acknowledge.
 * **Stated departure from CireSnave's ruling (PM 2026-11-20): no nack on the phone for now.** *"Every place we can ack we should also be able to nack"* is kept everywhere except the phone, because a phone nack conflicts with a standing constraint. The PM tells CireSnave this departs from his words, and **he may overrule it**; a phone nack waits for a read of US 2026/0360532 claim 19. A nack comes from the terminal client or a Synapse reply instead. The reason, in full:
-* **A nack on the phone conflicts with a standing constraint, and I will not add one without a decision.** PATENT-SWEEP constraint 13 says *the phone never sends a negative reply (not accepted, unavailable, busy, snooze) and the escalator never acts on a phone message* (US 2026/0360532 claim 19), and the PM's rule in HANDOFF repeats it: no Decline, no negative status. A "decline, pass it on" button is exactly that. **Ruled: no nack on the phone.** A human who cannot take it ignores it; Synapse's failover (timeout) forwards it, and a deliberate decline is made from the terminal client or a Synapse reply, which is Synapse's own surface, not AlarmAnt's. **If CireSnave overrules, a fresh patent reading of that claim comes first** (question 10.1).
+* **A nack on the phone conflicts with a standing constraint, and I will not add one without a decision.** the private patent record constraint 13 says *the phone never sends a negative reply (not accepted, unavailable, busy, snooze) and the escalator never acts on a phone message* (US 2026/0360532 claim 19), and the PM's rule in HANDOFF repeats it: no Decline, no negative status. A "decline, pass it on" button is exactly that. **Ruled: no nack on the phone.** A human who cannot take it ignores it; Synapse's failover (timeout) forwards it, and a deliberate decline is made from the terminal client or a Synapse reply, which is Synapse's own surface, not AlarmAnt's. **If CireSnave overrules, a fresh patent reading of that claim comes first** (question 10.1).
 
 ### 3.4 Who may page a human, and how often
 
@@ -166,18 +166,18 @@ Fixed text, same alert path, same single priority (no levels): title `AlarmAnt w
 
 ## 6. Patent claim table and reading
 
-Every current constraint (PATENT-SWEEP 1 to 16, `PATENT-REGISTRATION-READING.md` 1 to 6, `PATENT-TLS-PIN-READING.md` T1 to T5) was written for the phone and PC path, which **this design does not change** (the chain, the one-step Acknowledge, the PC alarm, registration). Against the new surfaces:
+Every current constraint (the private patent record 1 to 16, the private patent record 1 to 6, the private patent record T1 to T5) was written for the phone and PC path, which **this design does not change** (the chain, the one-step Acknowledge, the PC alarm, registration). Against the new surfaces:
 
 | Constraint | Effect |
 |---|---|
 | 13 (no negative reply; the escalator never acts on a phone message; the server never records a fetch) | kept **by not adding a phone nack** (3.3); the only thing sent back is an Acknowledge; the heartbeat is a separate route and `alarmant-pc`'s polls are not used (5.1). **The one place the brief and the constraint meet is the nack, flagged for CireSnave** |
 | 12 (no urgency levels, threshold types, post-acknowledged states) | kept: AlarmAnt reads `urgency=high` only as an entry condition set by Synapse's policy; it adds no level, category or status ladder; the watchdog page is the same single-priority alert |
-| 7 (a repeating alert gated by schedule periods; US8825014B2) | no quiet hours in AlarmAnt; the maintenance pause is flagged (5.2) |
-| 8 (no alert triggered by detecting text in a message body; US9686398B2) | the closest the adapter comes, so I read it (Verizon; Google says Expired (fee); independents 1, 7, 14): **a user device in a silent mode detects a text prompt in a message body and overrides the silent mode.** Ours: the mail is addressed to a **service role**, accepted by **who sent it, the grant and the daemon-set urgency**, never by scanning text; the phone gets a data push and detects nothing. *Outside as read.* The text-never-inspected rule keeps it so |
+| 7 (a repeating alert gated by schedule periods; [number removed]) | no quiet hours in AlarmAnt; the maintenance pause is flagged (5.2) |
+| 8 (no alert triggered by detecting text in a message body; [number removed]) | the closest the adapter comes, so I read it (Verizon; Google says Expired (fee); independents 1, 7, 14): **a user device in a silent mode detects a text prompt in a message body and overrides the silent mode.** Ours: the mail is addressed to a **service role**, accepted by **who sent it, the grant and the daemon-set urgency**, never by scanning text; the phone gets a data push and detects nothing. *Outside as read.* The text-never-inspected rule keeps it so |
 | 6, 9, 10, 11, 15, 16 | not touched: one acknowledgement step, one device per recipient, no change of device on a missing ack, no roster, no clinical use |
 | T1 to T5 | not touched |
 
-**Is a re-sweep needed before code? A fresh reading, yes; a full re-sweep, no.** The two new surfaces are (a) an inbound machine-to-service channel that raises a human alert and (b) a heartbeat dead-man monitor that pages. Nearby art is likely uptime and heartbeat monitors, dead-man's switches, on-call paging and alert gateways (several are mature products). **I have not run those searches**: this note is docs-only. **No code of either part starts until `PATENT-SYNAPSE-READING.md` is recorded in the repository; I will run it on 2026-11-21 (the day this note's PR opens) and record it by 2026-11-22; a slipped date is reported to pm-ants, not worked around.** Format of the earlier readings: a few searches, independents read with `tools/patent-claims.py`, "outside as read", never "clear", not legal advice, the sweep stays incomplete. Until then only US9686398B2 has been read for this note.
+**Is a re-sweep needed before code? A fresh reading, yes; a full re-sweep, no.** The two new surfaces are (a) an inbound machine-to-service channel that raises a human alert and (b) a heartbeat dead-man monitor that pages. Nearby art is likely uptime and heartbeat monitors, dead-man's switches, on-call paging and alert gateways (several are mature products). **I have not run those searches**: this note is docs-only. **No code of either part starts until the private patent record is recorded in the repository; I will run it on 2026-11-21 (the day this note's PR opens) and record it by 2026-11-22; a slipped date is reported to pm-ants, not worked around.** Format of the earlier readings: a few searches, independents read with `tools/patent-claims.py`, "outside as read", never "clear", not legal advice, the sweep stays incomplete. Until then only [number removed] has been read for this note.
 
 ## 7. What the Android app and the phone path gain
 
@@ -194,7 +194,7 @@ Nothing. No new button, no new status, no new screen; the alert is the one it al
 
 ## 9. Not verified
 
-No daemon was contacted and no mail sent. The `synapsed-client` API was read at rc.262 in the repo, not at the published rc.123; the brief's new semantics (urgency, ack as another account, receiver policy) do not exist in either yet. The fetch and ack paths are assumed from the MCP adapter. The limits and cadences have no measurement behind them. The only patent text read for this note is US9686398B2.
+No daemon was contacted and no mail sent. The `synapsed-client` API was read at rc.262 in the repo, not at the published rc.123; the brief's new semantics (urgency, ack as another account, receiver policy) do not exist in either yet. The fetch and ack paths are assumed from the MCP adapter. The limits and cadences have no measurement behind them. The only patent text read for this note is [number removed].
 
 ## 10. Open questions
 

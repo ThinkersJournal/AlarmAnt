@@ -1,6 +1,6 @@
 # A5 design: escalation to a second person
 
-Status: DESIGN ONLY (ant-first, PM 2026-10-28). No escalation code. Unblocked by the PM on the USPTO reads (2026-10-29); the limits in PATENT-SWEEP.md are read-again triggers, and before the first crates.io publish the 3 unread applications must be read or stated "not read" there with the reason.
+Status: DESIGN ONLY (ant-first, PM 2026-10-28). No escalation code. Unblocked by the PM on the USPTO reads (2026-10-29); the limits in the private patent record are read-again triggers, and before the first crates.io publish the 3 unread applications must be read or stated "not read" there with the reason.
 
 ## Behaviour
 1. An alert is sent to person 1 (A2) and the state is `sent`.
@@ -8,7 +8,7 @@ Status: DESIGN ONLY (ant-first, PM 2026-10-28). No escalation code. Unblocked by
 3. An acknowledgement from anyone ends the alert: state `acked`. Person 1's phone keeps alarming until acknowledged; escalation never silences it.
 4. If person 2 also does not acknowledge, the alert stays `escalated` and an audit event `alert.unresolved` is written. No third tier.
 
-## Constraints from PATENT-SWEEP.md (1-8) and how this design meets them
+## Constraints from the private patent record (1-8) and how this design meets them
 - One flat chain: person 1, person 2. No supervisory tiers, no data-source analytics (3).
 - One alert priority; no reordering (4).
 - One acknowledgement step. No `accepted` state, no timer that runs after acceptance (6).
@@ -50,17 +50,17 @@ Found by reading smskit@b69e34e (2026-03-30); an adapter, SMSKit or other, must 
 ## Question 2026-11-10: why is person 2 not pushed through the app first?
 CireSnave asked, verbatim (via the PM): *"didn't we decide that AlarmAnt was going to sound its alarm through an Android app?  If so, why wouldn't a backup person also be alerted through that same Android app running on their phone?"*
 
-**No reason was recorded.** The SMS-then-call wording comes from the charter row written 2026-10-26 (ROADMAP A5: "tries a second person by text or call (a few cents each)"), and this design (2026-10-29) inherited it. DESIGN-A2, PATENT-SWEEP and PATENT-A5-READING give no reason for leaving person 2's app out. The only nearby rule is constraint 10 (one device per recipient, from CA 2838076), which is about one recipient's devices, not a second person's. The reason below for keeping SMS and a call is the lane's inference now, not something decided then.
+**No reason was recorded.** The SMS-then-call wording comes from the charter row written 2026-10-26 (ROADMAP A5: "tries a second person by text or call (a few cents each)"), and this design (2026-10-29) inherited it. DESIGN-A2, the private patent record and PATENT-A5-READING give no reason for leaving person 2's app out. The only nearby rule is constraint 10 (one device per recipient, from [number removed]), which is about one recipient's devices, not a second person's. The reason below for keeping SMS and a call is the lane's inference now, not something decided then.
 
 **Independence, the case for SMS and a call.** An app push to person 2 fails the same ways person 1's does: Google's push service down, the app killed or never installed, Do Not Disturb or battery rules, no data. SMS and a voice call travel over separate networks. The daily self-test (A6) exists because the push path can fail silently.
 
 **Tier order if the app is added** (each step on the same fixed N-minute timer): person 1 app, then person 2 app, then person 2 SMS, then person 2 call, then `unresolved`. The state machine gains one `Stage`; the persisted record is unchanged in shape. Code cost: the registry must hold two recipients, each with an own ack token, and an acknowledgement from either ends the alert. Person 2's app needs the same Acknowledge-only behaviour as person 1's: no "received", no "viewed", no decline.
 
 **Patent-reading cost (a model reading, not legal advice, no clearance).**
-- Granted Masimo claims (incl. US12646617B2 claims 1 and 10, which is 19/020,852): each still needs received, viewed-not-responded and declined indications from the device. An app push to person 2 adds none, so the reading stays outside as read **provided the app never reports them**. A second app instance makes it easier to add telemetry by accident; keep it out.
-- It does move two elements closer in form: "sending the alarm notification to a second ... device" (published claim 1 of US20150106121A1, and "a second clinician device" in 11488711 and 11699526) becomes literal for a push, where an SMS or call was only the same function.
-- US 19/662,313 (continuation of 19/020,852, filed 2026-04-29, pending) is not read. Its claims may be broader than the granted ones (claim 10 of US12646617B2 already dropped the patient-monitor wording). Until read, an app push to a second device carries more exposure than SMS and a call.
-- CA 2838076 (BlackBerry, read verbatim 2026-10-31): claim 1 needs devices "associated with the same account on the server", a device-side primary test, and a delay timer on the non-primary device. Person 2's phone as its own recipient is outside as read; registering both phones under one sender account is the thing to avoid arguing, and escalation stays server-side, never between devices.
+- Granted Masimo claims (incl. [number removed] claims 1 and 10, which is [number removed]): each still needs received, viewed-not-responded and declined indications from the device. An app push to person 2 adds none, so the reading stays outside as read **provided the app never reports them**. A second app instance makes it easier to add telemetry by accident; keep it out.
+- It does move two elements closer in form: "sending the alarm notification to a second ... device" (published claim 1 of [number removed], and "a second clinician device" in [number removed] and [number removed]) becomes literal for a push, where an SMS or call was only the same function.
+- [number removed] (continuation of [number removed], filed 2026-04-29, pending) is not read. Its claims may be broader than the granted ones (claim 10 of [number removed] already dropped the patient-monitor wording). Until read, an app push to a second device carries more exposure than SMS and a call.
+- [number removed] (BlackBerry, read verbatim 2026-10-31): claim 1 needs devices "associated with the same account on the server", a device-side primary test, and a delay timer on the non-primary device. Person 2's phone as its own recipient is outside as read; registering both phones under one sender account is the thing to avoid arguing, and escalation stays server-side, never between devices.
 
 **Board 389 if the app is tier 1 for person 2.** With the app as person 2's only channel, 389 has no content: no provider, no carrier registration, no account or payment. With the app first and SMS/call kept, 389 stays but stops blocking: the app tiers ship now, the SMS/call tiers wait on the ruling behind the same `AlertChannel` trait.
 
@@ -69,7 +69,7 @@ CireSnave, verbatim: *"Go with Android app alarm to first contact, Android app a
 
 **Tiers, one fixed N-minute timer between each (default 5):** (1) app alarm to the first contact; (2) app alarm to the second contact; (3) PC alarm; then `unresolved` (audit `alert.unresolved`). An Acknowledge from either phone or from the PC ends the alert at any point; a phone keeps alarming until acknowledged and escalation never silences it. No reordering, no third person, no groups.
 
-**Build order (PM):** (1) second app push on the timer, two recipients each with an own ack token, either one ends the alert; (2) patent read of the PC alarm before building it: `PATENT-PC-ALARM-READING.md`; (3) the PC alarm.
+**Build order (PM):** (1) second app push on the timer, two recipients each with an own ack token, either one ends the alert; (2) patent read of the PC alarm before building it: the private patent record; (3) the PC alarm.
 
 **The PC alarm:** a Windows program in the operator's logged-in user session (not a service). When the escalator reaches tier 3 it unmutes the default output endpoint, sets master volume to maximum through Core Audio and sounds a siren until the operator stops it, which sends Acknowledge. It learns of the alert by asking the server (the VPS cannot reach into a home PC); the server answers from the alert's state alone and never records that the PC asked (PATENT constraint 17). It sends no negative status (constraint 18).
 

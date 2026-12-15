@@ -6,7 +6,7 @@
 //!
 //! A watchdog page is an ordinary alert with fixed text. Nothing here gives the escalator a new
 //! input: the page is a raise, the human's Acknowledge is read from the alert store, and the timer
-//! is the escalator's own (PATENT-SWEEP 13-22).
+//! is the escalator's own (the private patent record 13-22).
 
 use std::sync::{Arc, Mutex};
 

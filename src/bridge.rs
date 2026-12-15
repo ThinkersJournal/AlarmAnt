@@ -9,7 +9,7 @@
 //! remember across a restart (which alerts are open, so a restart still knows what to report back).
 //! It also writes the audit line: names, codes, a length and a SHA-256, never the text, a key or a session.
 //!
-//! Nothing here reads, records or forwards "delivered", "seen" or any phone or PC fetch (PATENT-SWEEP
+//! Nothing here reads, records or forwards "delivered", "seen" or any phone or PC fetch (the private patent record
 //! constraint 13): the only thing that ever goes back is the Acknowledge.
 
 use std::collections::{BTreeMap, HashMap, VecDeque};

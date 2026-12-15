@@ -2,7 +2,7 @@
 //! Observer A of the watchdog (docs/SYNAPSE-ADAPTER.md section 5): the server-side dead-man. It reads
 //! the bridge's heartbeats and says when a human should be paged. Pure logic on a clock the caller
 //! passes in; no I/O, no learning, no score: every number is a fixed deadline (PM ruling, board 490 C;
-//! PATENT-SYNAPSE-READING.md; PATENT-SWEEP constraints S4, S6, S7).
+//! the private patent record; the private patent record constraints S4, S6, S7).
 //!
 //! What it never does: feed "device offline" into escalation, probe the phone, negotiate a cycle, or
 //! treat `alarmant-pc`'s polls as a signal. Its only output is a fixed-text page for the normal chain.

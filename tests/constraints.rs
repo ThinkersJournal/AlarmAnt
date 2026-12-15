@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
-//! Structural guard for PATENT-SWEEP constraints 13-22 (CireSnave ruling 407-A, 2026-11-21): the phone
+//! Structural guard for the private patent record constraints 13-22 (CireSnave ruling 407-A, 2026-11-21): the phone
 //! sends nothing but Acknowledge (plus enrolment and token upkeep, which carry no status), the PC sends
 //! only Acknowledge, and the escalator takes no input but a raise, an Acknowledge and the timer.
 //! This reads source files by fixed paths. It fails if a new outgoing call, route or escalator input
-//! appears: the author then re-reads the claims (PATENT-MASIMO-19-662313.md) before widening a list.
+//! appears: the author then re-reads the claims (the private patent record) before widening a list.
 
 use std::fs;
 use std::path::PathBuf;
@@ -58,7 +58,7 @@ fn the_phone_makes_only_the_known_calls() {
         };
         assert_eq!(
             calls, allowed,
-            "{name}: an outgoing HTTP call was added or removed; re-read PATENT-SWEEP 13-22 first"
+            "{name}: an outgoing HTTP call was added or removed; re-read the private patent record 13-22 first"
         );
     }
     let ack = read(&format!("{APP}/AckWorker.kt"));
@@ -116,7 +116,7 @@ fn the_escalator_takes_only_a_raise_an_ack_and_the_timer() {
             "tick",
             "with_store"
         ],
-        "a new Escalator method is a new input; re-read PATENT-SWEEP 13-22 first"
+        "a new Escalator method is a new input; re-read the private patent record 13-22 first"
     );
 }
 
@@ -160,7 +160,7 @@ fn the_server_has_no_route_that_takes_a_phone_or_pc_status() {
     ];
     assert_eq!(
         routes, known,
-        "a public route was added or removed; re-read PATENT-SWEEP 13-22 first"
+        "a public route was added or removed; re-read the private patent record 13-22 first"
     );
 }
 
