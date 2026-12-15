@@ -11,7 +11,7 @@ Decision (PM 2026-11-13, option a): the server is the single writer. `alarmant e
 | A3 | Android app: foreground alarm on the alarm volume stream at maximum, full-screen alert, repeats until Acknowledge, one-time Do-Not-Disturb permission and battery-optimisation exemption walkthrough | open | lane; needs a real phone |
 | A4 | Acknowledge call back to the sender; per-alert state | handler (0.0.25), HTTP route (0.0.44), PersistAnt store and token issue at registration built; not run live | lane |
 | A5 | Escalation: unacknowledged after N minutes tries a second person by text or call (a few cents each); design after A1 | built on main (escalator in `src/escalate.rs`, second app push in `src/second.rs`, PC alarm in `alarmant-pc`); not run live | lane |
-| A6 | Daily self-test alarm that proves the whole chain; a missed ack the next morning is the failure signal | wired into `alarmant serve` (opt-in, persisted state); a failure is only logged; off-host notifier open; not run live | lane |
+| A6 | Daily self-test alarm that proves the whole chain; a missed ack the next morning is the failure signal | wired into `alarmant serve` (opt-in, persisted state); a failure is only logged; off-host notifier blocked: private constraint, PM; not run live | lane; PM |
 | A7 | Sideload (no Play Store fee) build and install notes | written (`android/SIDELOAD.md`, 0.0.46) | lane |
 | A8 | CI for the Android build, signed release artefact policy | open | lane; CireSnave for the signing key |
 | A9 | API for other projects to raise an alert (one small, documented call) | handler (0.0.27), HTTP route and key config (0.0.45) and device registration (DESIGN-REGISTRATION.md) built; not run live | lane |
