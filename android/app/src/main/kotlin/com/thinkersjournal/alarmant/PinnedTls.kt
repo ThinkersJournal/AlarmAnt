@@ -13,7 +13,7 @@ import javax.net.ssl.X509TrustManager
 
 /**
  * TLS to a self-signed home-LAN sender, pinned to the SHA-256 of its leaf certificate (the `f=` value in the enrol
- * link; PATENT-TLS-PIN-READING.md: one value in the link, no certificate request, no signature, no rotation).
+ * link; the private patent record: one value in the link, no certificate request, no signature, no rotation).
  *
  * Android's guidance is Network Security Config, which is a static resource and cannot take a fingerprint the operator
  * supplies at run time, so this is the one place that replaces CA trust. It is deliberately narrow: used only for

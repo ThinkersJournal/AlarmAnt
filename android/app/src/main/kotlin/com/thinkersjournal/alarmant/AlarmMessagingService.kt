@@ -14,7 +14,7 @@ import androidx.work.WorkManager
 
 /**
  * Receives the A2 data push (priority HIGH, data only). Nothing in the message text is parsed:
- * only the three named fields are read (PATENT-SWEEP constraint 8).
+ * only the three named fields are read (the private patent record constraint 8).
  */
 class AlarmMessagingService : FirebaseMessagingService() {
 

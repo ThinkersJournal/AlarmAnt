@@ -42,7 +42,7 @@ impl fmt::Display for DeviceToken {
 }
 
 /// What the phone shows and rings for. The app reads exactly these three fields and parses nothing
-/// else (`AlarmMessagingService`, PATENT-SWEEP constraint 8).
+/// else (`AlarmMessagingService`, the private patent record constraint 8).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct AlertMessage {
     pub alert_id: String,

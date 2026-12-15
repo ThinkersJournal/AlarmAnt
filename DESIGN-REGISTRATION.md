@@ -1,12 +1,12 @@
 # Device registration: design proposal (A9 gap)
 
-Status: DECIDED by the PM on 2026-11-11 (section 8 records the rulings); docs only so far. The fresh patent reading is `PATENT-REGISTRATION-READING.md`. Code goes in slices, each with a known-bad test first (expired code, reused code, a revoked device's ack refused). No secret appears in this file or may appear in an example of it.
+Status: DECIDED by the PM on 2026-11-11 (section 8 records the rulings); docs only so far. The fresh patent reading is the private patent record. Code goes in slices, each with a known-bad test first (expired code, reused code, a revoked device's ack refused). No secret appears in this file or may appear in an example of it.
 
 ## 1. The gap
 
 `POST /alert` finds the phone through `DeviceRegistry::device()`, which returns one `Device { push_token, ack_token }`. Nothing yet puts those two values there. The phone has its FCM token (`AlarmMessagingService.onNewToken` stores it in "config" prefs) but neither the sender's address nor an ack token (`AckWorker` reads `ack_base_url` and `device_token` from the same prefs and retries forever when they are missing). Registration is the one-time exchange that closes this.
 
-Scope: one phone per recipient (PATENT-SWEEP constraint 10), one operator (CireSnave). Nothing below adds a second device, a user account or a delivery report.
+Scope: one phone per recipient (the private patent record constraint 10), one operator (CireSnave). Nothing below adds a second device, a user account or a delivery report.
 
 ## 2. Flow (proposal)
 
@@ -52,7 +52,7 @@ The FCM token, the ack token, the enrollment code, the API key, the service-acco
 
 ## 7. Patent note
 
-Registration is plumbing: no alert priority, ordering, escalation or delivery report is added, which keeps to the PATENT-SWEEP design constraints (one priority, flat escalation, no phone-side "received"). A fresh reading for this change is in `PATENT-REGISTRATION-READING.md` (thin: three searches, three patents read; it adds five constraints, including that `/register` returns no push-service certificate). The sweep stays incomplete: "outside as read", never "clear".
+Registration is plumbing: no alert priority, ordering, escalation or delivery report is added, which keeps to the the private patent record design constraints (one priority, flat escalation, no phone-side "received"). A fresh reading for this change is in the private patent record (thin: three searches, three patents read; it adds five constraints, including that `/register` returns no push-service certificate). The sweep stays incomplete: "outside as read", never "clear".
 
 ## 8. Rulings (PM, 2026-11-11)
 

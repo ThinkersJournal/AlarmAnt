@@ -1,7 +1,7 @@
 # A2 design: sender and acknowledge endpoint
 
 Status: BUILDING (PM ruling 2026-10-31, option 2): a Rust service on the VPS. Real Ants where they exist (HTTPAnt `httpant-client` for the FCM HTTP v1 call, ConfigurAnt, PersistAnt); NotificAnt, APIAnt and SecretAnt are 0.0.0 placeholders, so they stay behind traits (`PushTransport`, `SecretSource`, `AlertStore`) with a small direct implementation, swapped in as they ship. The earlier "no sender code" hold (ant-first notice 2026-10-28) is lifted.
-Constraints: PATENT-SWEEP.md design constraints apply (one alert priority, per-app override, flat escalation).
+Constraints: the private patent record design constraints apply (one alert priority, per-app override, flat escalation).
 
 ## Flow
 1. A caller raises an alert (A9 API, later). 2. The sender builds one high-priority FCM data message and posts it. 3. The phone alarms until Acknowledge (A3). 4. The app calls the acknowledge endpoint; state moves `sent` to `acked` (A4). 5. No ack by the timeout: A5 escalates (blocked on A1).

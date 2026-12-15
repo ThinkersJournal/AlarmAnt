@@ -1,7 +1,7 @@
 # A3 design: Android alarm app
 
 Status: DESIGN ONLY. No Android toolchain on this box (java, gradle, adb, emulator, SDK all absent, checked 2026-10-29); installing one waits on the PM. Emulator-first; tests that need a real phone are listed at the end (PM 2026-10-29).
-Constraints: PATENT-SWEEP.md 1 (override per app, always on while installed), 2 (no emergency-code or location reply), 4 (one priority), 5 (no wearable or gesture acknowledge), 8 (alert is a data push, nothing parses text).
+Constraints: the private patent record 1 (override per app, always on while installed), 2 (no emergency-code or location reply), 4 (one priority), 5 (no wearable or gesture acknowledge), 8 (alert is a data push, nothing parses text).
 
 ## Flow
 1. A high-priority FCM data message arrives (A2: priority HIGH, data only, fields `alert_id`, `title`, `body`).
