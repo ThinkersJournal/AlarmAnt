@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.5.8 — CI
+
+The `deny` job runs cargo-deny from the checksummed release binary of CodeRipper's composite action (cargo-deny 0.20.2, SHA-256 checked, no Docker Hub pull, which throttles) instead of the EmbarkStudios Docker image. The job name, the checks and `deny.toml` are unchanged.
+
+— lane: coderipper
+
 ## 0.5.7 — docs: patent records moved out of the repository
 
 Board 635 A and 639 A (CireSnave 2026-12-13): the nine `PATENT-*` files are deleted from the repository and kept privately; patent numbers are removed from the changelog, design notes, ROADMAP, comments and test messages, which now point at "the private patent record". Constraints 1-22 and `tests/constraints.rs` are unchanged. ROADMAP rows A1, A5, A15 and A16 now say what is on main. Comments and docs only; no code path changed.
