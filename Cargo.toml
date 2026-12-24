@@ -10,7 +10,7 @@ exclude = ["android/"]
 
 [dependencies]
 base64 = "0.23.1"
-getrandom = "0.4.3"
+getrandom = "0.4.4"
 httpant-client = { version = "0.7.10", features = ["https"] }
 httpant-server = { version = "0.7.10", features = ["tls"] }
 persistant = "0.21.0"
