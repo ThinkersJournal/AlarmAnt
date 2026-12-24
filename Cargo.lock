@@ -1097,9 +1097,9 @@ dependencies = [
 
 [[package]]
 name = "httpant-client"
-version = "0.7.10"
+version = "0.10.10"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "20bed04080ffba4e5eb3d2312a4c926c4c05042ca24377277bd39f686fdbcfdc"
+checksum = "6ea72fe040fd89ae1a1aec9be5c24c1eca0edce444379ab5e85115be46900c81"
 dependencies = [
  "bytes",
  "http-body",
@@ -1116,15 +1116,16 @@ dependencies = [
 
 [[package]]
 name = "httpant-core"
-version = "0.7.10"
+version = "0.10.10"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "aa8ff467712b0bb9cfd924576720c6e8233aa8965682d638c8e7d863142686f5"
+checksum = "ef1688e382d0e674758b494c20be9264c9d99b16fa633798730b62e36e78ec34"
 dependencies = [
  "bytes",
  "http",
  "http-body",
  "http-body-util",
  "serde",
+ "serde_json",
  "serde_urlencoded",
  "thiserror",
  "tower",
@@ -1132,14 +1133,15 @@ dependencies = [
 
 [[package]]
 name = "httpant-server"
-version = "0.7.10"
+version = "0.10.10"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "8936471381bb45522f5feecdab15a4952b3dcd450e99464b18b02107798ec908"
+checksum = "a4a12bb6d8409227a94a96a7cfade34d000ec55a52827f6a598a687c4f5d32c9"
 dependencies = [
  "http-body",
  "httpant-core",
  "hyper",
  "hyper-util",
+ "rlimit",
  "rustls",
  "serde",
  "tokio",
@@ -2248,6 +2250,15 @@ dependencies = [
  "libc",
  "untrusted",
  "windows-sys 0.52.0",
+]
+
+[[package]]
+name = "rlimit"
+version = "0.12.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "89be6f31978e7fb890f29af88b6040c1524cb9b254d20724190c2bb4d438d550"
+dependencies = [
+ "libc",
 ]
 
 [[package]]
