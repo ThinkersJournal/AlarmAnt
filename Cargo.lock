@@ -190,9 +190,9 @@ checksum = "1505bd5d3d116872e7271a6d4e16d81d0c8570876c8de68093a09ac269d8aac0"
 
 [[package]]
 name = "auto-discovery"
-version = "0.3.6"
+version = "0.4.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "5728df1bff7dcaf6492f5b3b304421853e5a26d147dd01c91c47340336e5e4f0"
+checksum = "21d61ac3313efc88ba1a3d8fa83f60376bd70bd0dc4149dd9e31f472d6df30f8"
 dependencies = [
  "async-trait",
  "base64",
@@ -1628,9 +1628,9 @@ dependencies = [
 
 [[package]]
 name = "mdns-sd"
-version = "0.21.7"
+version = "0.22.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "e6743ed743ff2bada2b8651ef298d3f98addb0b74844f19cdd57137d8bd0219e"
+checksum = "ce8fbcff05ecc0559801370d5813fb22a1ea673631c8198b6d9eee45216303d1"
 dependencies = [
  "fastrand",
  "flume",
@@ -2670,9 +2670,9 @@ dependencies = [
 
 [[package]]
 name = "synapse"
-version = "6.0.0-rc.280"
+version = "6.0.0-rc.295"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "fd608899f566a3952ae20c724786d4779c5057eb0b3c8e7c3c98244f99092e16"
+checksum = "4b051a590073563041114cbe8a16adf3effce09fff2382ab3bb19896560bfb8a"
 dependencies = [
  "aes-gcm",
  "anyhow",
@@ -2718,14 +2718,14 @@ dependencies = [
  "tracing-subscriber",
  "url",
  "uuid",
- "windows-sys 0.61.2",
+ "windows-sys 0.101.0",
 ]
 
 [[package]]
 name = "synapse-security"
-version = "6.0.0-rc.280"
+version = "6.0.0-rc.295"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "10bbf123ee980a67152ac3f2aa166d542dd4fd1837017de502441a05fc2a8cc3"
+checksum = "aec5a3522b8dc1ea1194756842a2008dd37491eaf803606e26011eddc91f8bf4"
 dependencies = [
  "serde_json",
  "synapse",
@@ -2733,9 +2733,9 @@ dependencies = [
 
 [[package]]
 name = "synapsed-client"
-version = "6.0.0-rc.280"
+version = "6.0.0-rc.295"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "c2455717a46fc3e1ede54edde100a2952048d0c7c645868a142e88b84f75155b"
+checksum = "236a1898cd0d662f1389c14938a5b5b3c6fba330b57c9b999cbd34fb777800a3"
 dependencies = [
  "base64",
  "libc",
@@ -2745,7 +2745,7 @@ dependencies = [
  "serde_json",
  "synapse",
  "synapse-security",
- "windows-sys 0.61.2",
+ "windows-sys 0.101.0",
 ]
 
 [[package]]
@@ -3503,6 +3503,15 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "ae137229bcbd6cdf0f7b80a31df61766145077ddf49416a728b02cb3921ff3fc"
 dependencies = [
  "windows-link 0.2.1",
+]
+
+[[package]]
+name = "windows-sys"
+version = "0.101.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "eed2df9f5f458664c87437f6758f0d93085b06433bf66b2b84c23c19f3d2012c"
+dependencies = [
+ "windows-link 0.101.0",
 ]
 
 [[package]]
