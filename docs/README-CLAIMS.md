@@ -38,4 +38,4 @@ Each claim in `README.md` with the test that holds it, or `untested`. Read from 
 | Phone | Battery optimisation must be off; an unacknowledged self-test shows when the app stops waking | untested |
 | Licence | MIT OR Apache-2.0 | `LICENSE-MIT`, `LICENSE-APACHE` |
 
-Two claims were wrong and are corrected in `README.md`: the crate is published well past 0.0.0, and the repository holds no charter or patent record.
+Two claims were wrong and are corrected in `README.md`: the crate is published well past 0.0.0, and its list of what the repository holds was out of date.
