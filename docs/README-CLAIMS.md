@@ -26,7 +26,7 @@ Each claim in `README.md` with the test that holds it, or `untested`. Read from 
 | Enrolment | A phone enrolled over `http://` must enrol again | `anOldHttpEnrolmentIsNotRegistered` |
 | Watchdog | `ALARMANT_HEARTBEAT_KEY` turns it on | `the_heartbeat_route_exists_only_when_the_watchdog_is_configured` |
 | Watchdog | The heartbeat key must differ from every other key | `serve_refuses_a_heartbeat_key_that_equals_another_key` |
-| Watchdog | The heartbeat key can post heartbeats and nothing else | untested in that direction; the API key is refused on `/heartbeat` by the test above |
+| Watchdog | The heartbeat key can post heartbeats and nothing else | `the_heartbeat_key_opens_no_other_route` (public routes; passed unbroken, not run against a break) |
 | Watchdog | Fixed deadlines, no learning | `two_missed_beats_page_nothing_and_the_third_pages_once`; "no learning" is untested |
 | Watchdog | A pause is 1 to 60 minutes and needs the admin key | `a_pause_is_bounded_holds_pages_and_restarts_the_clock_when_it_ends`, `the_pause_route_checks_the_key_then_the_range_and_pauses` |
 | Watchdog | A pause is audited | untested (a line on standard error) |

@@ -938,4 +938,50 @@ mod tests {
         assert_eq!(app.alerts.get(&id).unwrap().state, crate::AlertState::Acked);
         assert!(app.escalator.lock().unwrap().state(&id).is_none());
     }
+
+    #[tokio::test]
+    async fn the_heartbeat_key_opens_no_other_route() {
+        let hb = "heartbeat-key-0123456789-0123456789";
+        let app = app(Arc::new(AtomicU64::new(5))).with_watchdog(AckToken::new(hb));
+        app.alerts
+            .insert(crate::ack::AlertRecord::sent("a", 1, AckToken::new("ack1")));
+        let srv = public_server(&app).bind("127.0.0.1:0").await.unwrap();
+        let base = format!("http://{}", srv.addr());
+        let body = r#"{"title":"t","body":"b"}"#;
+        for (method, path) in [
+            ("POST", "/alert"),
+            ("GET", "/alert/a"),
+            ("POST", "/ack/a"),
+            ("POST", "/pc/ack/a"),
+            ("GET", "/pc/alarm"),
+            ("PUT", "/device/token"),
+        ] {
+            let st = Client::new();
+            let url = format!("{base}{path}");
+            let req = match method {
+                "GET" => st.get(url),
+                "PUT" => st.put(url),
+                _ => st.post(url),
+            };
+            let got = req
+                .header("authorization", format!("Bearer {hb}"))
+                .body(body)
+                .send()
+                .await
+                .unwrap()
+                .status()
+                .as_u16();
+            assert_eq!(got, 401, "{method} {path}");
+        }
+        // Control: the alert the key was refused on takes its own token.
+        assert_eq!(
+            call(&base, "POST", "/ack/a", "Bearer ack1", "").await.0,
+            200
+        );
+        assert!(
+            app.transport.0.lock().unwrap().is_empty(),
+            "nothing was pushed"
+        );
+        srv.shutdown().await.unwrap();
+    }
 }
