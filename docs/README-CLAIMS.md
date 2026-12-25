@@ -1,0 +1,41 @@
+# README claims census
+
+Each claim in `README.md` with the test that holds it, or `untested`. Read from the sources on 2026-12-25 (branch of 6624a96); names were read, and whether each test turns red when its claim breaks is a separate check.
+
+| Area | Claim | Test |
+|---|---|---|
+| Alert | A sender raises a high-priority push | `body_is_a_high_priority_data_message_without_a_notification_block`, `signs_in_then_posts_the_alert_with_the_bearer_token` |
+| Alert | The app plays on the alarm stream at maximum | `startPlaysOnAlarmStreamAtMaxAndRecordsTheAlert` (emulator) |
+| Alert | It shows a full-screen alert | `notificationUsesTheAlarmChannelAndFullScreenIntent` (the intent is set; that a locked phone shows it is untested) |
+| Alert | It repeats until Acknowledge | untested for the repeating (no test reads the looping flag); stopping: `alarmActivityBlocksBackAndAcknowledgeFinishesAndStopsTheAlarm` |
+| Alert | Unacknowledged in time, it escalates to a second person | `timer_escalates_to_second_app_then_pc_and_an_ack_ends_it` |
+| Self-test | A daily self-test, `ALARMANT_SELFTEST_AT=HH:MM` UTC, deadline default 60 | `the_schedule_settings_are_parsed_strictly`, `raises_once_per_day_with_the_fixed_text` |
+| Self-test | A failed self-test is only logged | `a_missed_self_test_is_only_noted_and_never_escalates` |
+| Status | Not run live, no real Firebase project or phone | untested (a statement of what has not happened) |
+| Status | Rust tests and Android build, lint, unit and emulator tests pass in CI | CI run 51701947685 on `main` 6624a96 |
+| Enrolment | The app accepts only an `https://` address | `malformedLinksAreRejected`, `anOldHttpEnrolmentIsNotRegistered` |
+| Enrolment | The server serves HTTPS from a certificate and key file | `a_matching_pair_builds_an_acceptor`, `the_acceptor_binds_a_listener` |
+| Enrolment | With a public certificate the phone uses the system trust store | `withoutAPinTheSystemTrustStoreStaysInForce` |
+| Enrolment | The server can sit behind a TLS proxy | untested |
+| Enrolment | A self-signed pair is made once | `a_self_signed_pair_is_made_once_and_reused_with_the_same_fingerprint` |
+| Enrolment | `enroll` prints a link with the certificate's SHA-256 | `the_link_encodes_the_base_and_adds_the_pin_only_when_given`, `the_operator_link_needs_https_and_pins_only_a_self_signed_pair` (the printing in `main` is untested) |
+| Enrolment | The phone accepts only that certificate | `aDifferentValidCertificatesFingerprintIsRefused`, `anotherValidCertificateIsRefusedAsAPinMismatch` |
+| Enrolment | Changed names are refused until the files are deleted | `changed_names_are_refused_not_served_with_the_old_certificate` (deleting and enrolling again is untested) |
+| Enrolment | The PC program trusts the same certificate | `a_self_signed_server_is_trusted_only_with_its_own_certificate` |
+| Enrolment | On Windows the data directory is not made owner-only | untested for the directory; the key file itself: `the_private_key_is_readable_by_the_current_user_only_on_windows` |
+| Enrolment | A phone enrolled over `http://` must enrol again | `anOldHttpEnrolmentIsNotRegistered` |
+| Watchdog | `ALARMANT_HEARTBEAT_KEY` turns it on | `the_heartbeat_route_exists_only_when_the_watchdog_is_configured` |
+| Watchdog | The heartbeat key must differ from every other key | untested (checked in `src/main.rs`, no test) |
+| Watchdog | The heartbeat key can post heartbeats and nothing else | untested in that direction; the API key is refused on `/heartbeat` by the test above |
+| Watchdog | Fixed deadlines, no learning | `two_missed_beats_page_nothing_and_the_third_pages_once`; "no learning" is untested |
+| Watchdog | A pause is 1 to 60 minutes and needs the admin key | `a_pause_is_bounded_holds_pages_and_restarts_the_clock_when_it_ends`, `the_pause_route_checks_the_key_then_the_range_and_pauses` |
+| Watchdog | A pause is audited | untested (a line on standard error) |
+| Bridge | `alarmant-bridge` needs the listed settings | untested (read in `src/bin/alarmant-bridge.rs`) |
+| Bridge | The role defaults to `alarmant-bridge` and `alarmant` is refused | `the_bridge_role_defaults_to_alarmant_bridge`, `the_bridge_refuses_the_lane_role` |
+| Bridge | The server address is `https://` | `an_insecure_base_is_refused`, `a_key_is_not_sent_over_plain_http_off_this_machine` (plain http to this machine is allowed) |
+| Keys | Read from the environment, never from arguments | `help_and_version_print_and_anything_else_is_refused_by_an_env_only_program` |
+| Keys | Never printed | `token_never_prints`, `device_token_never_prints`, `debug_never_prints_the_key`, `errors_and_debug_never_carry_secrets_or_response_bodies`, `debug_never_shows_the_key` |
+| Phone | Battery optimisation must be off; an unacknowledged self-test shows when the app stops waking | untested |
+| Licence | MIT OR Apache-2.0 | `LICENSE-MIT`, `LICENSE-APACHE` |
+
+Two claims were wrong and are corrected in `README.md`: the crate is published well past 0.0.0, and the repository holds no charter or patent record.
