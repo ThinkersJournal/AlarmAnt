@@ -561,4 +561,28 @@ mod tests {
         };
         assert_eq!(r.message_name, "");
     }
+
+    #[tokio::test(flavor = "current_thread")]
+    async fn an_answer_of_a_few_kilobytes_is_read_whole() {
+        let long = format!(
+            r#"{{"access_token":"ya29.LONG","expires_in":3600,"pad":"{}"}}"#,
+            "x".repeat(4096)
+        );
+        let server = fake(vec![ok(&long), ok(FCM_OK)]);
+        send(&transport(&server)).await.unwrap();
+    }
+
+    #[test]
+    fn the_transport_debug_names_itself_and_its_endpoint() {
+        let t = HttpPushTransport::new(account_at("http://127.0.0.1:1/token".into())).unwrap();
+        let text = format!("{t:?}");
+        assert!(text.starts_with("HttpPushTransport"), "{text}");
+        assert!(text.contains(FCM_BASE), "{text}");
+    }
+
+    #[test]
+    fn the_default_clock_is_the_real_one() {
+        // 2023-11-14 in unix seconds: any real clock is past it.
+        assert!(unix_now() > 1_700_000_000);
+    }
 }
