@@ -54,7 +54,7 @@ Each line was broken by hand, one at a time, and the named test run (2026-12-25,
 | Any token acknowledges (`src/ack.rs`) | `wrong_missing_or_malformed_token_is_401_and_changes_nothing` | red |
 | The PC's Acknowledge leaves the timer running (`src/serve.rs`) | `the_pc_key_acks_only_an_alert_at_the_pc_step` | red |
 | FCM priority is not HIGH (`src/fcm.rs`) | `body_is_a_high_priority_data_message_without_a_notification_block` | red |
-| FCM data carries an empty alert id (`src/fcm.rs`) | `data_carries_exactly_the_three_fields_the_app_reads` | survived: that test checks field names only. `body_is_a_high_priority_data_message_without_a_notification_block` asserts the value (read, not run against this break) |
+| FCM data carries an empty alert id (`src/fcm.rs`) | `data_carries_exactly_the_three_fields_the_app_reads` | survived (the test checked field names only); the test now asserts the id's value, and this break turns it red (rerun 2026-12-25) |
 | No retry after a 401 (`src/push.rs`) | `a_401_clears_the_token_and_retries_once` | red |
 | The heartbeat key may equal another (`src/main.rs`) | `serve_refuses_a_heartbeat_key_that_equals_another_key` | red |
 
