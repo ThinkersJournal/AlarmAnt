@@ -25,7 +25,7 @@ Each claim in `README.md` with the test that holds it, or `untested`. Read from 
 | Enrolment | On Windows the data directory is not made owner-only | untested for the directory; the key file itself: `the_private_key_is_readable_by_the_current_user_only_on_windows` |
 | Enrolment | A phone enrolled over `http://` must enrol again | `anOldHttpEnrolmentIsNotRegistered` |
 | Watchdog | `ALARMANT_HEARTBEAT_KEY` turns it on | `the_heartbeat_route_exists_only_when_the_watchdog_is_configured` |
-| Watchdog | The heartbeat key must differ from every other key | untested (checked in `src/main.rs`, no test) |
+| Watchdog | The heartbeat key must differ from every other key | `serve_refuses_a_heartbeat_key_that_equals_another_key` |
 | Watchdog | The heartbeat key can post heartbeats and nothing else | untested in that direction; the API key is refused on `/heartbeat` by the test above |
 | Watchdog | Fixed deadlines, no learning | `two_missed_beats_page_nothing_and_the_third_pages_once`; "no learning" is untested |
 | Watchdog | A pause is 1 to 60 minutes and needs the admin key | `a_pause_is_bounded_holds_pages_and_restarts_the_clock_when_it_ends`, `the_pause_route_checks_the_key_then_the_range_and_pauses` |
@@ -39,3 +39,23 @@ Each claim in `README.md` with the test that holds it, or `untested`. Read from 
 | Licence | MIT OR Apache-2.0 | `LICENSE-MIT`, `LICENSE-APACHE` |
 
 Two claims were wrong and are corrected in `README.md`: the crate is published well past 0.0.0, and its list of what the repository holds was out of date.
+
+## Hand breaks on the paging path
+
+Each line was broken by hand, one at a time, and the named test run (2026-12-25, `80b9011`; unbroken: 275 library tests and the heartbeat key test passed). The first is the control.
+
+| Break | Named test | Result |
+|---|---|---|
+| The escalation timer never fires (`src/escalate.rs`) | `full_chain_on_a_fixed_timer` | red |
+| Silence never pages (`src/watchdog.rs`) | `two_missed_beats_page_nothing_and_the_third_pages_once` | red |
+| Raising starts no timer (`src/wire.rs`) | `raise_starts_the_timer_and_unacked_alert_escalates` | red |
+| Acknowledge leaves the timer running (`src/wire.rs`) | `ack_cancels_the_timer_and_nothing_is_sent` | red |
+| Acknowledge is not recorded (`src/ack.rs`) | `first_ack_moves_sent_to_acked_and_records_the_time` | red |
+| Any token acknowledges (`src/ack.rs`) | `wrong_missing_or_malformed_token_is_401_and_changes_nothing` | red |
+| The PC's Acknowledge leaves the timer running (`src/serve.rs`) | `the_pc_key_acks_only_an_alert_at_the_pc_step` | red |
+| FCM priority is not HIGH (`src/fcm.rs`) | `body_is_a_high_priority_data_message_without_a_notification_block` | red |
+| FCM data carries an empty alert id (`src/fcm.rs`) | `data_carries_exactly_the_three_fields_the_app_reads` | survived: that test checks field names only. `body_is_a_high_priority_data_message_without_a_notification_block` asserts the value (read, not run against this break) |
+| No retry after a 401 (`src/push.rs`) | `a_401_clears_the_token_and_retries_once` | red |
+| The heartbeat key may equal another (`src/main.rs`) | `serve_refuses_a_heartbeat_key_that_equals_another_key` | red |
+
+The Android alarm code was not broken by hand: its tests need an emulator, which runs in CI.
