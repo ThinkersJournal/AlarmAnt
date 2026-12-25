@@ -8,9 +8,9 @@ cargo-mutants 27.1.0 at `e42bc3e`, one job, library tests only (`--cargo-test-ar
 |---|---|---|---|---|
 | 100 | 65 | 10 | 25 | 0 |
 
-The 10 missed, with what each means (read from the code; no test has been added for them yet):
+The 10 missed in that run, with what no test noticed:
 
-| Mutant | What no library test notices |
+| Mutant | What no library test noticed |
 |---|---|
 | `src/ack.rs:39` `\|\|` to `&&` in `AckToken::from_digest_hex` | a stored digest of the wrong length or with non-hex characters not being refused |
 | `src/ack.rs:80` `Debug` for `AckToken` prints nothing | the redacted text itself (tests check only that the token is absent) |
@@ -22,3 +22,18 @@ The 10 missed, with what each means (read from the code; no test has been added 
 | `src/push.rs:52` `Debug` for `HttpPushTransport` prints nothing | the redacted text itself |
 | `src/push.rs:60` `unix_now` returns 0 | the real clock (tests supply their own) |
 | `src/push.rs:60` `unix_now` returns 1 | the same |
+
+### Rerun after adding tests
+
+At `76fe025` (later commits: documentation only), the same 10 mutants only, library tests only: 10 listed, 10 caught, 0 missed, 0 unviable, 0 timeouts. The unmutated baseline passed and clippy (all targets) was clean. Each was caught by one of the new tests:
+
+- `a_stored_digest_of_the_wrong_length_is_refused` (`ack.rs:39`)
+- `a_token_prints_only_its_redaction_mark` (`ack.rs:80`, `:86`)
+- `a_store_with_a_record_is_not_empty` (`ack.rs:156`)
+- `an_acknowledged_alert_takes_no_second_token` (`ack.rs:221`)
+- `one_token_held_by_both_contacts_still_acknowledges` (`ack.rs:279`)
+- `an_answer_of_a_few_kilobytes_is_read_whole` (`push.rs:29`)
+- `the_transport_debug_names_itself_and_its_endpoint` (`push.rs:52`)
+- `the_default_clock_is_the_real_one` (`push.rs:60`, both)
+
+The other 90 mutants were not rerun.
