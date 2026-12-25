@@ -29,7 +29,7 @@ Each claim in `README.md` with the test that holds it, or `untested`. Read from 
 | Watchdog | The heartbeat key can post heartbeats and nothing else | `the_heartbeat_key_opens_no_other_route` (public routes; passed unbroken, not run against a break) |
 | Watchdog | Fixed deadlines, no learning | `two_missed_beats_page_nothing_and_the_third_pages_once`; "no learning" is untested |
 | Watchdog | A pause is 1 to 60 minutes and needs the admin key | `a_pause_is_bounded_holds_pages_and_restarts_the_clock_when_it_ends`, `the_pause_route_checks_the_key_then_the_range_and_pauses` |
-| Watchdog | A pause is audited | untested (a line on standard error) |
+| Watchdog | A pause is audited | `an_accepted_pause_is_audited_by_the_served_binary` (a line on standard error) |
 | Bridge | `alarmant-bridge` needs the listed settings | untested (read in `src/bin/alarmant-bridge.rs`) |
 | Bridge | The role defaults to `alarmant-bridge` and `alarmant` is refused | `the_bridge_role_defaults_to_alarmant_bridge`, `the_bridge_refuses_the_lane_role` |
 | Bridge | The server address is `https://` | `an_insecure_base_is_refused`, `a_key_is_not_sent_over_plain_http_off_this_machine` (plain http to this machine is allowed) |
