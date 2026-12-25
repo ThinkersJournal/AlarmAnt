@@ -37,7 +37,7 @@ fn alarmant() -> Command {
 }
 
 /// `alarmant serve` on a scratch directory, watchdog on, stderr piped.
-fn serve(dir: &Path, admin_addr: &str) -> Kill {
+fn serve(dir: &Path, admin_addr: &str, extra: &[(&str, &str)]) -> Kill {
     let account = dir.join("account.json");
     // Not a key: nothing is ever signed, because no push is attempted.
     std::fs::write(
@@ -60,6 +60,7 @@ fn serve(dir: &Path, admin_addr: &str) -> Kill {
             )
             .env("ALARMANT_SERVICE_ACCOUNT_FILE", &account)
             .env("ALARMANT_DATA_DIR", dir.join("state"))
+            .envs(extra.iter().copied())
             .stdout(Stdio::null())
             .stderr(Stdio::piped())
             .spawn()
@@ -89,7 +90,7 @@ fn an_accepted_pause_is_audited_by_the_served_binary() {
         .local_addr()
         .unwrap()
         .to_string();
-    let mut child = serve(dir.path(), &addr);
+    let mut child = serve(dir.path(), &addr, &[]);
     let started = Instant::now();
     while TcpStream::connect(&addr).is_err() {
         assert!(
@@ -119,11 +120,55 @@ fn an_accepted_pause_is_audited_by_the_served_binary() {
     assert_eq!(audit, ["alarmant: watchdog paused for 7 min"], "{text}");
 }
 
+/// README: with a self-signed pair, `alarmant enroll` prints a link with the certificate's SHA-256.
+#[test]
+fn enroll_prints_the_link_with_the_pin_of_the_served_certificate() {
+    let dir = tempfile::tempdir().unwrap();
+    let addr = TcpListener::bind("127.0.0.1:0")
+        .unwrap()
+        .local_addr()
+        .unwrap()
+        .to_string();
+    let mut child = serve(
+        dir.path(),
+        &addr,
+        &[("ALARMANT_TLS_SELF_SIGNED_NAMES", "127.0.0.1")],
+    );
+    // The "serving" line comes after the pair is on disk and both servers are up.
+    let mut stderr = BufReader::new(child.0.stderr.take().unwrap()).lines();
+    assert!(
+        stderr
+            .by_ref()
+            .map_while(Result::ok)
+            .any(|l| l.contains("alarmant: serving")),
+        "the server never said it was serving"
+    );
+
+    let data = dir.path().join("state");
+    let out = alarmant()
+        .args(["enroll", "--contact", "first"])
+        .env("ALARMANT_ADMIN_ADDR", &addr)
+        .env("ALARMANT_ADMIN_KEY", ADMIN_KEY)
+        .env("ALARMANT_PUBLIC_URL", "https://127.0.0.1:8443")
+        .env("ALARMANT_DATA_DIR", &data)
+        .env("ALARMANT_TLS_SELF_SIGNED_NAMES", "127.0.0.1")
+        .output()
+        .unwrap();
+    let text = String::from_utf8(out.stdout).unwrap();
+    assert!(out.status.success(), "{text}");
+    let pin =
+        alarmant::tls::fingerprint_hex(&std::fs::read(data.join("tls-cert.pem")).unwrap()).unwrap();
+    assert!(
+        text.contains("alarmant://enroll?u=") && text.contains(&format!("&f={pin}")),
+        "no pinned link: {text}"
+    );
+}
+
 #[test]
 fn silence_pages_once_from_the_served_binary() {
     let dir = tempfile::tempdir().unwrap();
     let started = Instant::now();
-    let mut child = serve(dir.path(), "127.0.0.1:0");
+    let mut child = serve(dir.path(), "127.0.0.1:0", &[]);
 
     let stderr = child.0.stderr.take().unwrap();
     let (tx, rx) = mpsc::channel();

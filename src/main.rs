@@ -9,7 +9,7 @@
 //! `ALARMANT_MINUTES` (default 5), `ALARMANT_HEARTBEAT_KEY` (turns the watchdog on: `POST /heartbeat`; must differ from every other key), `ALARMANT_RATE_PER_HOUR` and `ALARMANT_RATE_PER_DAY` (alerts a key owner may raise; default 6 and 20), and `ALARMANT_TLS_CERT_FILE` + `ALARMANT_TLS_KEY_FILE` (PEM; both or neither) to serve HTTPS itself.
 //! `ALARMANT_SELFTEST_AT` (`HH:MM` UTC) turns the daily self-test on; `ALARMANT_SELFTEST_DEADLINE_MINUTES` (default 60) is how long it may stay unacknowledged. A failed self-test is only logged to standard error.
 //! `ALARMANT_TLS_SELF_SIGNED_NAMES` (IPs and host names, comma-separated) instead makes a self-signed pair in the data directory. For `enroll`, `ALARMANT_PUBLIC_URL`
-//! (the `https://` address the phone uses) makes the client print the full enrol link, with the pin when a self-signed pair exists in `ALARMANT_DATA_DIR`. The client commands read the admin key and address the same way.
+//! (the `https://` address the phone uses) makes the client print the full enrol link, with the pin when the client has `ALARMANT_TLS_SELF_SIGNED_NAMES` set too and reads the pair from `ALARMANT_DATA_DIR`. The client commands read the admin key and address the same way.
 
 use std::net::SocketAddr;
 use std::path::Path;
