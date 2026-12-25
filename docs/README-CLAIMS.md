@@ -7,7 +7,7 @@ Each claim in `README.md` with the test that holds it, or `untested`. Read from 
 | Alert | A sender raises a high-priority push | `body_is_a_high_priority_data_message_without_a_notification_block`, `signs_in_then_posts_the_alert_with_the_bearer_token` |
 | Alert | The app plays on the alarm stream at maximum | `startPlaysOnAlarmStreamAtMaxAndRecordsTheAlert` (emulator) |
 | Alert | It shows a full-screen alert | `notificationUsesTheAlarmChannelAndFullScreenIntent` (the intent is set; that a locked phone shows it is untested) |
-| Alert | It repeats until Acknowledge | untested for the repeating (no test reads the looping flag); stopping: `alarmActivityBlocksBackAndAcknowledgeFinishesAndStopsTheAlarm` |
+| Alert | It repeats until Acknowledge | `theAlarmIsStillSoundingAfterTheToneWouldHaveEnded` (emulator; not yet run against a break); stopping: `alarmActivityBlocksBackAndAcknowledgeFinishesAndStopsTheAlarm` |
 | Alert | Unacknowledged in time, it escalates to a second person | `timer_escalates_to_second_app_then_pc_and_an_ack_ends_it` |
 | Self-test | A daily self-test, `ALARMANT_SELFTEST_AT=HH:MM` UTC, deadline default 60 | `the_schedule_settings_are_parsed_strictly`, `raises_once_per_day_with_the_fixed_text` |
 | Self-test | A failed self-test is only logged | `a_missed_self_test_is_only_noted_and_never_escalates` |

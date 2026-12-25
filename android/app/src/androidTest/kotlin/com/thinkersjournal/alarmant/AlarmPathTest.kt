@@ -6,6 +6,8 @@ import android.content.Context
 import android.content.Intent
 import android.media.AudioAttributes
 import android.media.AudioManager
+import android.media.MediaPlayer
+import android.media.RingtoneManager
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.test.core.app.ActivityScenario
@@ -111,6 +113,25 @@ class AlarmPathTest {
         val n = nm.activeNotifications.first { it.id == AlarmService.NOTIFICATION_ID }.notification
         assertEquals("alarms", n.channelId)
         assertNotNull(n.fullScreenIntent)
+    }
+
+    /** README: the alarm repeats until Acknowledge. Listen for longer than the tone itself lasts. */
+    @Test
+    fun theAlarmIsStillSoundingAfterTheToneWouldHaveEnded() {
+        // The tone the service picks: the first of these that the device has.
+        val uri = listOf(RingtoneManager.TYPE_ALARM, RingtoneManager.TYPE_RINGTONE, RingtoneManager.TYPE_NOTIFICATION)
+            .firstNotNullOf { RingtoneManager.getDefaultUri(it) }
+        val tone = MediaPlayer()
+        tone.setDataSource(context, uri)
+        tone.prepare()
+        val length = tone.duration.toLong()
+        tone.release()
+        assertTrue("unusable tone length $length ms", length in 1..60_000)
+
+        startService("it-6")
+        assertTrue("alarm player never started", waitFor { alarmPlayers() >= 1 })
+        Thread.sleep(length * 2 + 2_000)
+        assertEquals("the tone of $length ms did not repeat", 1, alarmPlayers())
     }
 
     @Test
