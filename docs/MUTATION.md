@@ -52,7 +52,17 @@ cargo-mutants 27.1.0 at `8b499c2`, one job, library tests only (`--cargo-test-ar
 
 At `35d2180` (later commits: documentation and changelog only), only the mutants in `next_wake`, `notify_failures` and `LogNotifier`: 23 listed, 19 caught, 2 missed, 2 unviable, 0 timeouts (19 + 2 + 2 = 23); baseline passed (252 s build, 12 s test). New tests: `next_wake_is_now_once_tomorrows_slot_has_come` (with a control a minute before the slot) and `notify_failures_counts_what_it_sent` (with a control where a pass tells nobody).
 
-Still missed, by design: `LogNotifier::verdict_failed` and `raise_failed` only write one line to standard error, and a library test cannot read the test process's standard error. The README says where a failed self-test is logged; that sentence is UNTESTED here. Catching it needs the served binary run with a failing self-test and its standard error read (the way `an_accepted_pause_is_audited_by_the_served_binary` does for the pause line).
+Both `LogNotifier` mutants are caught on this branch by `log_notifier_lines_reach_standard_error`, which runs the test binary again as a child process and reads its standard error. The full rerun below is the total for this file.
+
+### Full rerun with all the self-test tests (2026-12-26)
+
+cargo-mutants 27.1.0 at `08c0768`, one job, library tests only, `--no-shuffle`. The unmutated baseline passed (170 s build, 9 s test).
+
+| Listed | Caught | Missed | Unviable | Timeouts |
+|---|---|---|---|---|
+| 77 | 70 | 0 | 7 | 0 |
+
+70 + 0 + 7 = 77, the listed total, the same 77 as the first run at `8b499c2`. Control: that first run, with the same command, listed 5 missed (`:161`, `:194`, `:198`, `:214`, `:218`), so the command can report misses. The unviable count is 7 here and 8 there; the listing was not compared mutant by mutant.
 
 ### Red-first checks of the two README tests added with A21 (2026-12-26)
 
