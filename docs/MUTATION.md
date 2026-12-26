@@ -37,3 +37,7 @@ At `76fe025` (later commits: documentation only), the same 10 mutants only, libr
 - `the_default_clock_is_the_real_one` (`push.rs:60`, both)
 
 The other 90 mutants were not rerun.
+
+## `src/selftest.rs`, the two `LogNotifier` misses (2026-12-26)
+
+At `18172a1`, the two mutants that no library test caught in the runs above (`LogNotifier::verdict_failed` and `raise_failed` replaced by `()`), after adding `log_notifier_lines_reach_standard_error`: 2 listed, 2 caught, 0 missed, 0 unviable, 0 timeouts; the unmutated baseline passed (193 s build, 9 s test). The test runs itself again as a child process with the output capture off and reads the child's real standard error for the two exact lines, so no production code changed. Control: the same two mutants were missed before the test existed (list above).
