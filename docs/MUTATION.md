@@ -37,3 +37,30 @@ At `76fe025` (later commits: documentation only), the same 10 mutants only, libr
 - `the_default_clock_is_the_real_one` (`push.rs:60`, both)
 
 The other 90 mutants were not rerun.
+
+## `src/selftest.rs` (2026-12-26)
+
+cargo-mutants 27.1.0 at `8b499c2`, one job, library tests only (`--cargo-test-arg=--lib`). The unmutated baseline passed (172 s build, 14 s test).
+
+| Listed | Caught | Missed | Unviable | Timeouts |
+|---|---|---|---|---|
+| 77 | 64 | 5 | 8 | 0 |
+
+64 + 5 + 8 = 77, the listed total. The 5 missed: `selftest.rs:161` `>` to `<` in `SelfTest::next_wake` (no test reached a new day with a reported test), `:194` and `:198` `LogNotifier::verdict_failed` and `raise_failed` replaced by `()`, `:214` and `:218` `+=` to `*=` in `notify_failures` (no test read the returned count).
+
+### Rerun after adding tests
+
+At `35d2180` (later commits: documentation and changelog only), only the mutants in `next_wake`, `notify_failures` and `LogNotifier`: 23 listed, 19 caught, 2 missed, 2 unviable, 0 timeouts (19 + 2 + 2 = 23); baseline passed (252 s build, 12 s test). New tests: `next_wake_is_now_once_tomorrows_slot_has_come` (with a control a minute before the slot) and `notify_failures_counts_what_it_sent` (with a control where a pass tells nobody).
+
+Still missed, by design: `LogNotifier::verdict_failed` and `raise_failed` only write one line to standard error, and a library test cannot read the test process's standard error. The README says where a failed self-test is logged; that sentence is UNTESTED here. Catching it needs the served binary run with a failing self-test and its standard error read (the way `an_accepted_pause_is_audited_by_the_served_binary` does for the pause line).
+
+### Red-first checks of the two README tests added with A21 (2026-12-26)
+
+Each test is green unbroken, then red under a hand break that was restored afterwards (`git status` clean):
+
+| Break | Named test | Result |
+|---|---|---|
+| `chars().count()` to `len()` in `api_key_from_value` (`src/routes.rs`) | `a_key_is_judged_by_character_count_and_not_by_content` | red at the 16-character assertion |
+| `PcClient::trusting` no longer adds the server's certificate (`src/pcclient.rs`) | `the_pc_server_host_must_be_one_the_certificate_names` (and `a_self_signed_server_is_trusted_only_with_its_own_certificate`) | red at the control (the certificate's own name no longer answers) |
+
+The hostname refusal itself is the TLS library's: `httpant-client` 0.10.10 has no switch to turn hostname checking off (its trust methods are `root_store` and `add_root_pem`), so a break that accepts `127.0.0.1` could not be built. The test pins the library's behaviour for the README sentence; a regression in the library's hostname check would show as its `127.0.0.1` assertion failing, which this check did not demonstrate.
