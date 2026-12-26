@@ -174,6 +174,7 @@ mod tests {
             .collect();
         keys.sort();
         assert_eq!(keys, ["alert_id", "body", "title"]);
+        assert_eq!(v["message"]["data"]["alert_id"], "a-1");
     }
 
     #[test]

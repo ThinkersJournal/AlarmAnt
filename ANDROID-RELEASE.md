@@ -46,5 +46,5 @@ Key material is supplied only through `with-secret` (names only here; no value i
 3. Install it on the phone, finish Setup (every row OK, including Registered with sender), and let the daily self-test (A6) raise an alert; Acknowledge it. That is the proof the release build receives a push and acknowledges.
 4. A tag push from a fork or without the secrets fails at the first step with a named missing secret, never with a silently unsigned APK.
 
-Status: written without a JDK on the authoring box and not yet run. The first tag push is the test;
+Status: the dry run passed on 2026-11-26; the tag path has not run. The first tag push is its test;
 until then the signing path is unverified (the PR build checks only that the unsigned build still works).

@@ -1,0 +1,63 @@
+# README claims census
+
+Each claim in `README.md` with the test that holds it, or `untested`. Read from the sources on 2026-12-25 (branch of 6624a96); names were read, and whether each test turns red when its claim breaks is a separate check.
+
+| Area | Claim | Test |
+|---|---|---|
+| Alert | A sender raises a high-priority push | `body_is_a_high_priority_data_message_without_a_notification_block`, `signs_in_then_posts_the_alert_with_the_bearer_token` |
+| Alert | The app plays on the alarm stream at maximum | `startPlaysOnAlarmStreamAtMaxAndRecordsTheAlert` (emulator) |
+| Alert | It shows a full-screen alert | `notificationUsesTheAlarmChannelAndFullScreenIntent` (the intent is set; that a locked phone shows it is untested: it needs a hand check on a real phone, not done) |
+| Alert | It repeats until Acknowledge | `theAlarmIsStillSoundingAfterTheToneWouldHaveEnded` (emulator; not yet run against a break); stopping: `alarmActivityBlocksBackAndAcknowledgeFinishesAndStopsTheAlarm` |
+| Alert | Unacknowledged in time, it escalates to a second person | `timer_escalates_to_second_app_then_pc_and_an_ack_ends_it` |
+| Self-test | A daily self-test, `ALARMANT_SELFTEST_AT=HH:MM` UTC, deadline default 60 | `the_schedule_settings_are_parsed_strictly`, `raises_once_per_day_with_the_fixed_text` |
+| Self-test | A failed self-test is only logged | `a_missed_self_test_is_only_noted_and_never_escalates` |
+| Status | Not run live, no real Firebase project or phone | untested: it states what has not happened |
+| Status | Rust tests and Android build, lint, unit and emulator tests pass in CI | CI run 51701947685 on `main` 6624a96 |
+| Enrolment | The app accepts only an `https://` address | `malformedLinksAreRejected`, `anOldHttpEnrolmentIsNotRegistered` |
+| Enrolment | The server serves HTTPS from a certificate and key file | `a_matching_pair_builds_an_acceptor`, `the_acceptor_binds_a_listener` |
+| Enrolment | With a public certificate the phone uses the system trust store | `withoutAPinTheSystemTrustStoreStaysInForce` |
+| Enrolment | The server can sit behind a TLS proxy | untested: the proxy is outside this repository; no hand check done |
+| Enrolment | A self-signed pair is made once | `a_self_signed_pair_is_made_once_and_reused_with_the_same_fingerprint` |
+| Enrolment | `enroll` prints a link with the certificate's SHA-256 | `the_link_encodes_the_base_and_adds_the_pin_only_when_given`, `the_operator_link_needs_https_and_pins_only_a_self_signed_pair` `enroll_prints_the_link_with_the_pin_of_the_served_certificate` |
+| Enrolment | The phone accepts only that certificate | `aDifferentValidCertificatesFingerprintIsRefused`, `anotherValidCertificateIsRefusedAsAPinMismatch` |
+| Enrolment | Changed names are refused until the files are deleted | `changed_names_are_refused_not_served_with_the_old_certificate` (deleting and enrolling again: untested, no hand check done) |
+| Enrolment | The PC program trusts the same certificate | `a_self_signed_server_is_trusted_only_with_its_own_certificate` |
+| Enrolment | On Windows the data directory is not made owner-only | untested for the directory: it states a protection that is absent; the key file itself: `the_private_key_is_readable_by_the_current_user_only_on_windows` |
+| Enrolment | A phone enrolled over `http://` must enrol again | `anOldHttpEnrolmentIsNotRegistered` |
+| Watchdog | `ALARMANT_HEARTBEAT_KEY` turns it on | `the_heartbeat_route_exists_only_when_the_watchdog_is_configured` |
+| Watchdog | The heartbeat key must differ from every other key | `serve_refuses_a_heartbeat_key_that_equals_another_key` |
+| Watchdog | The heartbeat key can post heartbeats and nothing else | `the_heartbeat_key_opens_no_other_route` (public routes; fails on `POST /alert` when the heartbeat key is made the API key) |
+| Watchdog | Fixed deadlines, no learning | `two_missed_beats_page_nothing_and_the_third_pages_once`; "no learning" is untested: an absence, the deadlines are constants in `src/watchdog.rs` |
+| Watchdog | A pause is 1 to 60 minutes and needs the admin key | `a_pause_is_bounded_holds_pages_and_restarts_the_clock_when_it_ends`, `the_pause_route_checks_the_key_then_the_range_and_pauses` |
+| Watchdog | A pause is audited | `an_accepted_pause_is_audited_by_the_served_binary` (a line on standard error) |
+| Bridge | `alarmant-bridge` needs the listed settings | untested: read in `src/bin/alarmant-bridge.rs`; a test would start the bridge program, which is not done on a machine where another session holds a Synapse role |
+| Bridge | The role defaults to `alarmant-bridge` and `alarmant` is refused | `the_bridge_role_defaults_to_alarmant_bridge`, `the_bridge_refuses_the_lane_role` |
+| Bridge | The server address is `https://` | `an_insecure_base_is_refused`, `a_key_is_not_sent_over_plain_http_off_this_machine` (plain http to this machine is allowed) |
+| Bridge | The account defaults to `ciresnave` | untested: the default is inline in the program's `run`, which only a started bridge reaches |
+| Bridge | `ALARMANT_BRIDGE_SERVER_CERT_FILE` pins a self-signed certificate | untested for the bridge client; no hand check done |
+| Keys | Read from the environment, never from arguments | `help_and_version_print_and_anything_else_is_refused_by_an_env_only_program` |
+| Keys | Never printed | `token_never_prints`, `device_token_never_prints`, `debug_never_prints_the_key`, `errors_and_debug_never_carry_secrets_or_response_bodies`, `debug_never_shows_the_key` |
+| Phone | Battery optimisation must be off; an unacknowledged self-test shows when the app stops waking | untested: needs a real phone left idle (Android only), not done |
+| Licence | MIT OR Apache-2.0 | `LICENSE-MIT`, `LICENSE-APACHE` |
+
+Two claims were wrong and are corrected in `README.md`: the crate is published well past 0.0.0, and its list of what the repository holds was out of date.
+
+## Hand breaks on the paging path
+
+Each line was broken by hand, one at a time, and the named test run (2026-12-25, `80b9011`; unbroken: 275 library tests and the heartbeat key test passed). The first is the control.
+
+| Break | Named test | Result |
+|---|---|---|
+| The escalation timer never fires (`src/escalate.rs`) | `full_chain_on_a_fixed_timer` | red |
+| Silence never pages (`src/watchdog.rs`) | `two_missed_beats_page_nothing_and_the_third_pages_once` | red |
+| Raising starts no timer (`src/wire.rs`) | `raise_starts_the_timer_and_unacked_alert_escalates` | red |
+| Acknowledge leaves the timer running (`src/wire.rs`) | `ack_cancels_the_timer_and_nothing_is_sent` | red |
+| Acknowledge is not recorded (`src/ack.rs`) | `first_ack_moves_sent_to_acked_and_records_the_time` | red |
+| Any token acknowledges (`src/ack.rs`) | `wrong_missing_or_malformed_token_is_401_and_changes_nothing` | red |
+| The PC's Acknowledge leaves the timer running (`src/serve.rs`) | `the_pc_key_acks_only_an_alert_at_the_pc_step` | red |
+| FCM priority is not HIGH (`src/fcm.rs`) | `body_is_a_high_priority_data_message_without_a_notification_block` | red |
+| FCM data carries an empty alert id (`src/fcm.rs`) | `data_carries_exactly_the_three_fields_the_app_reads` | survived (the test checked field names only); the test now asserts the id's value, and this break turns it red (rerun 2026-12-25) |
+| No retry after a 401 (`src/push.rs`) | `a_401_clears_the_token_and_retries_once` | red |
+| The heartbeat key may equal another (`src/main.rs`) | `serve_refuses_a_heartbeat_key_that_equals_another_key` | red |
+
+The Android alarm code was not broken by hand: its tests need an emulator, which runs in CI.

@@ -447,4 +447,42 @@ mod tests {
         assert!(!t.matches("abcd"));
         assert!(!t.matches(""));
     }
+
+    #[test]
+    fn a_stored_digest_of_the_wrong_length_is_refused() {
+        for len in [62, 66] {
+            assert!(
+                AckToken::from_digest_hex(&"a".repeat(len)).is_none(),
+                "{len}"
+            );
+        }
+    }
+
+    #[test]
+    fn a_token_prints_only_its_redaction_mark() {
+        let t = AckToken::new("s3cret");
+        assert_eq!(format!("{t:?}"), "AckToken(<redacted>)");
+        assert_eq!(format!("{t}"), "<redacted>");
+    }
+
+    #[test]
+    fn a_store_with_a_record_is_not_empty() {
+        assert!(MemoryStore::default().is_empty());
+        assert!(!store().is_empty());
+    }
+
+    #[test]
+    fn an_acknowledged_alert_takes_no_second_token() {
+        let s = store();
+        acknowledge(&s, "a-1", GOOD, 160);
+        assert!(!s.set_second_ack_token("a-1", AckToken::new("late")));
+        assert_eq!(s.get("a-1").unwrap().second_ack_token, None);
+    }
+
+    #[test]
+    fn one_token_held_by_both_contacts_still_acknowledges() {
+        let s = store();
+        assert!(s.set_second_ack_token("a-1", AckToken::new("s3cret")));
+        assert_eq!(acknowledge(&s, "a-1", GOOD, 160), AckOutcome::Acked);
+    }
 }
