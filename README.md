@@ -1,13 +1,48 @@
 # AlarmAnt
 
-An emergency alert that cannot be ignored. A small sender raises a high-priority push; an Android app answers by playing an alarm on the alarm volume stream at maximum, showing a full-screen alert, and repeating until a person taps Acknowledge. If nobody acknowledges in time it escalates to a second person. A daily self-test proves the whole chain still works (turn it on with `ALARMANT_SELFTEST_AT=HH:MM`, UTC; `ALARMANT_SELFTEST_DEADLINE_MINUTES`, default 60). A failed self-test is only logged on the server: nobody is actively told, so read the log.
+An emergency alert that cannot be ignored. A program of yours raises an alert; AlarmAnt pushes it to a person's Android phone, where the app plays an alarm on the alarm volume stream at maximum, shows a full-screen alert, and repeats until the person taps Acknowledge. If nobody acknowledges within `ALARMANT_MINUTES` (default 5) it escalates: first to a second person's phone, then to the Windows PC alarm. An acknowledgement ends the alert. A daily self-test proves the whole chain still works. Pushes go through Firebase Cloud Messaging, so you need a Firebase project.
 
-Status: pre-release, not yet run live end to end. This repository holds the sender (server, `alarmant` binary, escalation chain first app, second app, PC alarm), the Windows PC alarm program `alarmant-pc`, the Android app, and the roadmap (see `ROADMAP.md`). Tests pass in CI (Rust unit tests; Android build, lint, unit and emulator tests), but nothing has been run against a real Firebase project or a real phone yet. The crate is published on crates.io as `alarmant` (newest 0.5.4, checked 2026-12-25).
+Status: pre-release, not yet run live end to end. Tests pass in CI (Rust unit tests; Android build, lint, unit and emulator tests), but nothing has been run against a real Firebase project or a real phone yet. The crate is published on crates.io as `alarmant` (newest 0.5.4, checked 2026-12-26).
 
-Enrolling a phone: the app accepts only an `https://` server address (the enrolment code and the ack token must not cross a network in the clear). The server serves HTTPS itself when given `ALARMANT_TLS_CERT_FILE` and `ALARMANT_TLS_KEY_FILE` (a PEM chain and key; use a publicly trusted one, as the phone then uses its system trust store), or sits behind a TLS proxy. On a home LAN with no public certificate, set `ALARMANT_TLS_SELF_SIGNED_NAMES` (the server's IP and/or host name, comma-separated) and, for the client, the same `ALARMANT_TLS_SELF_SIGNED_NAMES` and `ALARMANT_DATA_DIR` plus `ALARMANT_PUBLIC_URL` (without the names variable `enroll` prints a link with no certificate hash, which the phone will refuse): the server makes `tls-cert.pem`, `tls-key.pem` and `tls-names.txt` once, `alarmant enroll` prints a link with the certificate's SHA-256, and the phone accepts only that certificate. Changing the names later is refused until you delete the three files (phones must then enrol again). The PC alarm program trusts the same certificate through `ALARMANT_PC_SERVER_CERT_FILE` (a copy of `tls-cert.pem`). On Windows the data directory is not made owner-only for you: keep it private to the operator. A phone enrolled over `http://` before 0.3.0 must enrol again with an https link. Not yet run on a real phone.
+## The pieces
 
-Watchdog and the Synapse bridge (not run live): the server turns the watchdog on with `ALARMANT_HEARTBEAT_KEY` (`POST /heartbeat`; a key of its own that must differ from every other key and can post heartbeats and nothing else; fixed deadlines, no learning). A planned stop is announced with `alarmant watchdog pause --minutes N` (1 to 60, audited), which uses the admin key like the other client commands. `alarmant-bridge` runs beside `synapsed` and needs `SYNAPSE_HOME`, `ALARMANT_BRIDGE_SERVER` (an `https://` address), `ALARMANT_BRIDGE_KEY` and `ALARMANT_BRIDGE_STATE_DIR`; optional `ALARMANT_BRIDGE_ROLE` (default `alarmant-bridge`; it refuses `alarmant`, which is the lane's own role, because claiming it kills that session), `ALARMANT_BRIDGE_ACCOUNT` (default `ciresnave`) and `ALARMANT_BRIDGE_SERVER_CERT_FILE` (a pinned self-signed certificate). Keys are read from the environment, never from arguments, and are never printed. Detail: `docs/SYNAPSE-ADAPTER.md`.
+- **Server**: the `alarmant` binary, run as `alarmant serve`. It takes alerts, pushes them, runs the escalation timer and the self-test.
+- **Sender**: any program of yours. It raises an alert with `POST /alert` on the server: header `Authorization: Bearer <ALARMANT_API_KEY>`, JSON body `{"title":"...","body":"..."}`; the answer is 202 with `{"alert_id":"..."}`.
+- **Android app** (`android/`): installed on each person's phone. It is not on the Play Store: build and install the APK as `android/SIDELOAD.md` says (Android 8.0 or newer). The first contact and the second contact each enrol their own phone.
+- **PC alarm** (`alarmant-pc`, Windows only, optional): the last step of the chain. It needs `ALARMANT_PC_SERVER` (the server's `https://` address), `ALARMANT_PC_KEY` (the same value the server has) and, for a self-signed server, `ALARMANT_PC_SERVER_CERT_FILE` (a copy of the server's `tls-cert.pem`).
+- **Watchdog and bridge** (optional, see below), and the roadmap in `ROADMAP.md`.
 
-Shared by many portfolio projects (CireSnave, 2026-10-26: "Many of our projects will likely need that"). The Android app needs battery optimisation switched off for that one app; an unacknowledged daily self-test, found in the server log, shows when it stops waking.
+## Setting up the server
+
+Settings are environment variables; keys are read from the environment (or a file for the admin key), never from arguments, and are never printed. `alarmant serve` needs:
+
+- `ALARMANT_BIND`: the public address and port to listen on, for example `0.0.0.0:8443`. There is no default.
+- `ALARMANT_DATA_DIR`: where it keeps its state (and the certificate files below).
+- `ALARMANT_SERVICE_ACCOUNT_FILE`: the Firebase project's service-account JSON file.
+- `ALARMANT_API_KEY` (the sender's key), `ALARMANT_PC_KEY` (the PC alarm's key) and `ALARMANT_ADMIN_KEY` or `ALARMANT_ADMIN_KEY_FILE` (the key for `enroll`, `revoke` and `watchdog pause`; those commands reach the server on its loopback address, `127.0.0.1:9100` unless `ALARMANT_ADMIN_ADDR` says otherwise, so run them on the server's machine). Choose the values yourself.
+
+Optional: `ALARMANT_MINUTES` (the wait before each escalation step, default 5), `ALARMANT_RATE_PER_HOUR` and `ALARMANT_RATE_PER_DAY` (alerts one key may raise; default 6 and 20).
+
+Order of a first run: set the settings and TLS (next section), start `alarmant serve`, run `alarmant enroll --contact first` and `alarmant enroll --contact second` once each, open each printed link on that person's phone with the app installed, then raise a test alert with `POST /alert`.
+
+## Enrolling a phone
+
+The app accepts only an `https://` server address (the enrolment code and the ack token must not cross a network in the clear). The server serves HTTPS itself when given `ALARMANT_TLS_CERT_FILE` and `ALARMANT_TLS_KEY_FILE` (a PEM chain and key; use a publicly trusted one, as the phone then uses its system trust store), or sits behind a TLS proxy.
+
+On a home LAN with no public certificate, make a self-signed one. On the server set `ALARMANT_TLS_SELF_SIGNED_NAMES` (the server's IP and/or host name, comma-separated): the server makes `tls-cert.pem`, `tls-key.pem` and `tls-names.txt` once in `ALARMANT_DATA_DIR`. Then run `alarmant enroll --contact first|second` with the same `ALARMANT_TLS_SELF_SIGNED_NAMES` and `ALARMANT_DATA_DIR` plus `ALARMANT_PUBLIC_URL` (the `https://` address the phone will use, for example `https://192.168.1.10:8443`, with a host that is in the names): it prints a link with the certificate's SHA-256, and the phone accepts only that certificate. Without the names variable `enroll` prints a link with no certificate hash, which the phone will refuse. The certificate's validity period is the generator's default and has not been checked here.
+
+Changing the names later is refused until you delete the three files; phones must then enrol again with a new link (`alarmant revoke --contact first|second` revokes a contact's enrolment). The PC alarm program trusts the same certificate through `ALARMANT_PC_SERVER_CERT_FILE`. On Windows the data directory is not made owner-only for you: keep it private to the operator. A phone enrolled over `http://` before 0.3.0 must enrol again with an https link.
+
+The Android app needs battery optimisation switched off for that one app (in the phone's settings for the app), or it may stop waking; the daily self-test below is how you notice. Not yet run on a real phone.
+
+## Daily self-test
+
+On the server, `ALARMANT_SELFTEST_AT=HH:MM` (UTC) raises a self-test alert once a day through the normal chain; `ALARMANT_SELFTEST_DEADLINE_MINUTES` (default 60) is how long it may stay unacknowledged before it counts as failed. A failed self-test is only logged, on the server's standard error as a line starting `alarmant: self-test failed` (or `could not be raised`): nobody is actively told, so read the log.
+
+## Watchdog and the Synapse bridge (not run live)
+
+The server turns the watchdog on with `ALARMANT_HEARTBEAT_KEY`: a program that should be alive posts `POST /heartbeat` with that key, and silence on fixed deadlines (no learning) pages through the normal chain. The key must differ from the API, PC and admin keys and can post heartbeats and nothing else. A planned stop is announced with `alarmant watchdog pause --minutes N` (1 to 60, audited), run on the server's machine with the admin key. `alarmant-bridge` runs beside `synapsed` (the Synapse message daemon) and needs `SYNAPSE_HOME`, `ALARMANT_BRIDGE_SERVER` (an `https://` address), `ALARMANT_BRIDGE_KEY` and `ALARMANT_BRIDGE_STATE_DIR`; optional `ALARMANT_BRIDGE_ROLE` (default `alarmant-bridge`; it refuses `alarmant`, the role of the AlarmAnt development session, because claiming it ends that session), `ALARMANT_BRIDGE_ACCOUNT` (default `ciresnave`) and `ALARMANT_BRIDGE_SERVER_CERT_FILE` (a pinned self-signed certificate). Detail: `docs/SYNAPSE-ADAPTER.md`.
+
+Shared by many of the author's projects (CireSnave, 2026-10-26: "Many of our projects will likely need that", about an alert that cannot be ignored).
 
 Licence: MIT OR Apache-2.0.
