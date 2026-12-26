@@ -280,6 +280,42 @@ mod tests {
         );
     }
 
+    /// README (A21): `ALARMANT_PC_SERVER` must use a host the certificate was made for; it need not be
+    /// the enrolment address. The same server and certificate answer on the name in the certificate and are
+    /// refused on an address that is not.
+    #[tokio::test]
+    async fn the_pc_server_host_must_be_one_the_certificate_names() {
+        use crate::ack::MemoryStore;
+        use crate::channel::{PcAlarmBoard, PcAlarmConfig, pc_alarm_route};
+        let made = rcgen::generate_simple_self_signed(vec!["localhost".to_owned()]).unwrap();
+        let (cert, key) = (made.cert.pem(), made.signing_key.serialize_pem());
+        let acceptor = crate::tls::acceptor(cert.as_bytes(), key.as_bytes()).unwrap();
+        let server = pc_alarm_route(
+            httpant_server::Server::new(),
+            PcAlarmConfig {
+                pc_key: crate::ack::AckToken::new("pc-key-0123456789abcdef0123456789abcdef"),
+                board: Arc::new(PcAlarmBoard::default()),
+                alerts: Arc::new(MemoryStore::default()),
+            },
+        )
+        .tls(acceptor)
+        .bind("127.0.0.1:0")
+        .await
+        .unwrap();
+        let key = "pc-key-0123456789abcdef0123456789abcdef";
+        let port = server.addr().port();
+        let named =
+            PcClient::trusting(&format!("https://localhost:{port}"), key, cert.as_bytes()).unwrap();
+        assert_eq!(
+            named.active().await,
+            Ok(vec![]),
+            "control: the certificate's own name works"
+        );
+        let by_ip =
+            PcClient::trusting(&format!("https://127.0.0.1:{port}"), key, cert.as_bytes()).unwrap();
+        assert_eq!(by_ip.active().await, Err(PcError::Unreachable));
+    }
+
     fn ids(v: &[&str]) -> Result<Vec<String>, PcError> {
         Ok(v.iter().map(|s| (*s).to_owned()).collect())
     }

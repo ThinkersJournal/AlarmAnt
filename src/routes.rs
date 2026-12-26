@@ -471,6 +471,32 @@ mod tests {
         srv.shutdown().await.unwrap();
     }
 
+    /// README (A21): a key is any text of 32 or more characters (not bytes) once the ends are trimmed;
+    /// the characters themselves are not checked.
+    #[test]
+    fn a_key_is_judged_by_character_count_and_not_by_content() {
+        assert!(
+            api_key_from_value(Some(&"a".repeat(32))).is_ok(),
+            "control: 32 passes"
+        );
+        assert_eq!(
+            api_key_from_value(Some(&"a".repeat(31))).unwrap_err(),
+            KeyError::TooShort
+        );
+        assert!(
+            api_key_from_value(Some(&"é".repeat(32))).is_ok(),
+            "32 characters, 64 bytes"
+        );
+        assert!(
+            api_key_from_value(Some(&format!("{} {}", "a".repeat(16), "b".repeat(16)))).is_ok()
+        );
+        assert_eq!(
+            api_key_from_value(Some(&format!("  {}  ", "a".repeat(31)))).unwrap_err(),
+            KeyError::TooShort,
+            "the ends are trimmed before counting"
+        );
+    }
+
     #[test]
     fn api_key_rules() {
         assert_eq!(api_key_from_value(None).unwrap_err(), KeyError::NotSet);
