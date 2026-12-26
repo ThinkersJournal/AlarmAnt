@@ -48,6 +48,8 @@ Each claim in `README.md` with the test that holds it, or `untested`. Read from 
 | Self-test | The deadline is checked on the record, independent of the escalation chain | read at `src/selftest.rs:70-80` (`now - sent_at >= deadline_secs`); UNTESTED as a README claim |
 | PC | The PC alarm polls, sounds a siren until Stop (which acknowledges), and cannot wake a PC | read in the header of `src/bin/alarmant-pc.rs`; Windows-only, not run here: UNTESTED |
 | Phone | The setup screen lists six steps with OK or MISSING | read at `SetupActivity.kt:52-105`; no Kotlin test names it: UNTESTED |
+| Self-test | It is raised to the first contact's phone only and starts no escalation (the earlier README said it proves the whole chain: that was wrong, corrected) | read at `src/selftest.rs:107` (`raise_authorised`, not the escalating raise in `src/wire.rs`) and `DeviceRegistry::device` (the first contact; `second_device` is separate, `src/raise.rs:30-32`); UNTESTED as a README claim |
+| Keys | The admin key file's first line, trimmed, at least 32 characters; the admin client speaks plain `http://` to a loopback address | read at `src/adminapi.rs:52-55` and `:149`; `api_key_from_value` (`src/routes.rs:55`) trims; UNTESTED as README claims |
 
 Two claims were wrong and are corrected in `README.md`: the crate is published well past 0.0.0, and its list of what the repository holds was out of date.
 
