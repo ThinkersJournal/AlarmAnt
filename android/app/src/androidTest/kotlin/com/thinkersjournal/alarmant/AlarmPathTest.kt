@@ -49,6 +49,10 @@ class AlarmPathTest {
     @After
     fun tearDown() {
         stopService()
+        // STOP is asynchronous, and the next test reads the alarm volume in setUp: wait until the
+        // service has handled it, or that test takes this one's maximum for the volume to restore.
+        waitFor { AlarmService.playingId == null }
+        InstrumentationRegistry.getInstrumentation().waitForIdleSync()
         ActiveAlarm.clear(context)
     }
 
