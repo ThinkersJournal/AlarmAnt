@@ -39,6 +39,11 @@ Each claim in `README.md` with the test that holds it, or `untested`. Read from 
 | Keys | Never printed | `token_never_prints`, `device_token_never_prints`, `debug_never_prints_the_key`, `errors_and_debug_never_carry_secrets_or_response_bodies`, `debug_never_shows_the_key` |
 | Phone | Battery optimisation must be off; an unacknowledged self-test shows when the app stops waking | untested: needs a real phone left idle (Android only), not done |
 | Licence | MIT OR Apache-2.0 | `LICENSE-MIT`, `LICENSE-APACHE` |
+| Alert | Escalation steps at N, 2N, 3N (unresolved); `ALARMANT_MINUTES` 1 to 120, default 5 | `timer_escalates_to_second_app_then_pc_and_an_ack_ends_it`; read at `src/escalate.rs:156-170` (`tick` restarts the timer at now+N), `src/lib.rs:157` (the third ends Unresolved), `src/wire.rs:24` (`MAX_MINUTES`); a hand break on the 2N/3N timing was not run at 4c0174f: UNTESTED as a number |
+| Enrolment | The self-signed certificate is valid 1975-01-01 to 4096-01-01 | UNTESTED: read from the `rcgen` 0.14.12 source (`src/certificate.rs:84-85`) behind `generate_simple_self_signed` (`src/tls.rs:172`), not from a certificate this repository made |
+| Alert | The daily self-test is not counted against the per-key alert limits | UNTESTED: read in `src/serve.rs:170-179` (the limiter is held by the `POST /alert` route) and `src/selftest.rs:107` (the self-test calls `raise_authorised`) |
+| Watchdog | 60 s beats; 3 misses page, 3 good clear; 30 min quiet after an ack; 2 pages an hour | `two_missed_beats_page_nothing_and_the_third_pages_once` (3), `at_most_two_pages_an_hour_and_the_hold_is_audited_once` (2); `BEAT_SECS` 60 and `QUIET_AFTER_ACK` 30 min (`src/watchdog.rs:13,17`) UNTESTED as numbers: the tests are written in `BEAT_SECS` |
+| Watchdog | The pause audit is the line `alarmant: watchdog paused for N min` on standard error | `an_accepted_pause_is_audited_by_the_served_binary` (read at `src/watchstate.rs:71`) |
 
 Two claims were wrong and are corrected in `README.md`: the crate is published well past 0.0.0, and its list of what the repository holds was out of date.
 
