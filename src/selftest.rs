@@ -600,6 +600,37 @@ mod tests {
         );
     }
 
+    /// The service's notifier writes one line per failure on the process's standard error. The test
+    /// runs itself again as a child with the capture off and reads the child's standard error.
+    #[test]
+    fn log_notifier_lines_reach_standard_error() {
+        if std::env::var_os("ALARMANT_LOGNOTIFIER_CHILD").is_some() {
+            LogNotifier.verdict_failed(Verdict::NotAcked, Some("abc"));
+            LogNotifier.raise_failed(&RaiseError::Transient);
+            return;
+        }
+        let out = std::process::Command::new(std::env::current_exe().unwrap())
+            .args([
+                "--exact",
+                "selftest::tests::log_notifier_lines_reach_standard_error",
+                "--nocapture",
+                "--test-threads=1",
+            ])
+            .env("ALARMANT_LOGNOTIFIER_CHILD", "1")
+            .output()
+            .unwrap();
+        let err = String::from_utf8_lossy(&out.stderr);
+        assert!(out.status.success(), "{err}");
+        assert!(
+            err.contains("alarmant: self-test failed: NotAcked alert=abc"),
+            "{err}"
+        );
+        assert!(
+            err.contains("alarmant: self-test could not be raised: Transient"),
+            "{err}"
+        );
+    }
+
     #[test]
     fn run_step_persists_between_restarts_and_does_not_raise_twice() {
         let (ss, n, t, s) = (
