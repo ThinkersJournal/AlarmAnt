@@ -44,6 +44,10 @@ Each claim in `README.md` with the test that holds it, or `untested`. Read from 
 | Alert | The daily self-test is not counted against the per-key alert limits | UNTESTED: read in `src/serve.rs:170-179` (the limiter is held by the `POST /alert` route) and `src/selftest.rs:107` (the self-test calls `raise_authorised`) |
 | Watchdog | 60 s beats; 3 misses page, 3 good clear; 30 min quiet after an ack; 2 pages an hour | `two_missed_beats_page_nothing_and_the_third_pages_once` (3), `at_most_two_pages_an_hour_and_the_hold_is_audited_once` (2); `BEAT_SECS` 60 and `QUIET_AFTER_ACK` 30 min (`src/watchdog.rs:13,17`) UNTESTED as numbers: the tests are written in `BEAT_SECS` |
 | Watchdog | The pause audit is the line `alarmant: watchdog paused for N min` on standard error | `an_accepted_pause_is_audited_by_the_served_binary` (read at `src/watchstate.rs:71`) |
+| Enrolment | An enrolment code is valid 10 minutes and one-time | read at `src/enroll.rs:16` (`ENROLL_TTL_SECS` 600) and its module doc; no hand break run: UNTESTED as a README claim |
+| Self-test | The deadline is checked on the record, independent of the escalation chain | read at `src/selftest.rs:70-80` (`now - sent_at >= deadline_secs`); UNTESTED as a README claim |
+| PC | The PC alarm polls, sounds a siren until Stop (which acknowledges), and cannot wake a PC | read in the header of `src/bin/alarmant-pc.rs`; Windows-only, not run here: UNTESTED |
+| Phone | The setup screen lists six steps with OK or MISSING | read at `SetupActivity.kt:52-105`; no Kotlin test names it: UNTESTED |
 
 Two claims were wrong and are corrected in `README.md`: the crate is published well past 0.0.0, and its list of what the repository holds was out of date.
 
