@@ -600,6 +600,59 @@ mod tests {
         );
     }
 
+    /// A reported test does not hold the wake back once the next daily slot has come.
+    #[test]
+    fn next_wake_is_now_once_tomorrows_slot_has_come() {
+        let (t, s, mut st) = (Fake::default(), MemoryStore::default(), SelfTest::default());
+        tick(&mut st, &t, &s, DAY0 + AT);
+        tick(&mut st, &t, &s, DAY0 + AT + DEADLINE);
+        let tomorrow = DAY0 + DAY + AT + 3;
+        assert_eq!(st.next_wake(&s, tomorrow, AT, DEADLINE), tomorrow);
+        // control: a minute before the slot the wake is the slot itself
+        assert_eq!(
+            st.next_wake(&s, DAY0 + DAY + AT - 60, AT, DEADLINE),
+            DAY0 + DAY + AT
+        );
+    }
+
+    #[derive(Default)]
+    struct Told(Mutex<Vec<String>>);
+
+    impl FailureNotifier for Told {
+        fn verdict_failed(&self, verdict: Verdict, _: Option<&str>) {
+            self.0.lock().unwrap().push(format!("verdict {verdict:?}"));
+        }
+        fn raise_failed(&self, _: &RaiseError) {
+            self.0.lock().unwrap().push("raise".to_owned());
+        }
+    }
+
+    /// `notify_failures` returns how many failures it sent, one per failing verdict and one per failed raise.
+    #[test]
+    fn notify_failures_counts_what_it_sent() {
+        let told = Told::default();
+        let both = Tick {
+            verdict: Some(Verdict::NotAcked),
+            raised: Some(Err(RaiseError::Transient)),
+        };
+        assert_eq!(notify_failures(&both, Some("a"), &told), 2);
+        assert_eq!(*told.0.lock().unwrap(), vec!["verdict NotAcked", "raise"]);
+        let one = Tick {
+            verdict: Some(Verdict::Lost),
+            raised: Some(Ok("b".to_owned())),
+        };
+        assert_eq!(notify_failures(&one, None, &told), 1);
+        let none = Tick {
+            verdict: Some(Verdict::Passed),
+            raised: None,
+        };
+        assert_eq!(
+            notify_failures(&none, None, &told),
+            0,
+            "control: a pass tells nobody"
+        );
+    }
+
     #[test]
     fn run_step_persists_between_restarts_and_does_not_raise_twice() {
         let (ss, n, t, s) = (
