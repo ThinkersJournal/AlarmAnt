@@ -487,6 +487,11 @@ mod tests {
             api_key_from_value(Some(&"é".repeat(32))).is_ok(),
             "32 characters, 64 bytes"
         );
+        assert_eq!(
+            api_key_from_value(Some(&"é".repeat(16))).unwrap_err(),
+            KeyError::TooShort,
+            "16 characters are 32 bytes and still too short"
+        );
         assert!(
             api_key_from_value(Some(&format!("{} {}", "a".repeat(16), "b".repeat(16)))).is_ok()
         );
