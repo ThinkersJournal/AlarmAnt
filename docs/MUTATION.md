@@ -74,3 +74,13 @@ Each test is green unbroken, then red under a hand break that was restored after
 | `PcClient::trusting` no longer adds the server's certificate (`src/pcclient.rs`) | `the_pc_server_host_must_be_one_the_certificate_names` (and `a_self_signed_server_is_trusted_only_with_its_own_certificate`) | red at the control (the certificate's own name no longer answers) |
 
 The hostname refusal itself is the TLS library's: `httpant-client` 0.10.10 has no switch to turn hostname checking off (its trust methods are `root_store` and `add_root_pem`), so a break that accepts `127.0.0.1` could not be built. The test pins the library's behaviour for the README sentence; a regression in the library's hostname check would show as its `127.0.0.1` assertion failing, which this check did not demonstrate.
+
+## `src/lib.rs` (2026-12-27)
+
+cargo-mutants 27.1.0 at `fe77949`, one job, library tests only (`--cargo-test-arg=--lib`), `--no-shuffle`. The unmutated baseline passed (244 s build, 9 s test).
+
+| Listed | Caught | Missed | Unviable | Timeouts |
+|---|---|---|---|---|
+| 8 | 5 | 0 | 3 | 0 |
+
+5 + 0 + 3 = 8, the listed total (`cargo mutants --file src/lib.rs --list` printed 8 lines). The 3 unviable are `Alert::restore`, `Alert::stage` and `Alert::state` replaced by `Default::default()` (the types have no `Default`, so the mutant does not compile).
