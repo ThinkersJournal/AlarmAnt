@@ -684,6 +684,37 @@ mod tests {
         );
     }
 
+    /// A passed self-test and a successful raise write nothing to standard error (the README says the
+    /// log cannot tell a pass from a self-test that never ran). The test runs itself as a child with
+    /// the capture off, so the child's standard error can be read; the marker line proves the child
+    /// reached its end, and `log_notifier_lines_reach_standard_error` shows a failure line does arrive.
+    #[test]
+    fn a_passed_self_test_writes_no_line_to_standard_error() {
+        if std::env::var_os("ALARMANT_PASSED_CHILD").is_some() {
+            let tick = Tick {
+                verdict: Some(Verdict::Passed),
+                raised: Some(Ok("abc".to_owned())),
+            };
+            let sent = notify_failures(&tick, Some("abc"), &LogNotifier);
+            eprintln!("child-reached-the-end sent={sent}");
+            return;
+        }
+        let out = std::process::Command::new(std::env::current_exe().unwrap())
+            .args([
+                "--exact",
+                "selftest::tests::a_passed_self_test_writes_no_line_to_standard_error",
+                "--nocapture",
+                "--test-threads=1",
+            ])
+            .env("ALARMANT_PASSED_CHILD", "1")
+            .output()
+            .unwrap();
+        let err = String::from_utf8_lossy(&out.stderr);
+        assert!(out.status.success(), "{err}");
+        assert!(err.contains("child-reached-the-end sent=0"), "{err}");
+        assert!(!err.contains("alarmant: self-test"), "{err}");
+    }
+
     #[test]
     fn run_step_persists_between_restarts_and_does_not_raise_twice() {
         let (ss, n, t, s) = (
