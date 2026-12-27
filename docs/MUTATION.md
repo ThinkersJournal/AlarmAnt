@@ -88,3 +88,14 @@ cargo-mutants 27.1.0 at `fe77949`, one job, library tests only (`--cargo-test-ar
 ### Red-first check of the passed-self-test test (2026-12-27)
 
 Break: `v.is_failure()` replaced by `true` in `notify_failures` (`src/selftest.rs`), at `5b73f03`. Named test: `a_passed_self_test_writes_no_line_to_standard_error`. Unbroken: passed (0.12 s). Broken: red, the child wrote `alarmant: self-test failed: Passed alert=abc` and `sent=1`. The break was made in a separate worktree and restored (`git status` clean) before the worktree was removed.
+
+## `src/auth.rs` (2026-12-27)
+
+cargo-mutants 27.1.0, one job, library tests only (`--cargo-test-arg=--lib`), `--no-shuffle`, over a clean tree.
+
+| Run | Head | Listed | Caught | Missed | Unviable | Timeouts |
+|---|---|---|---|---|---|---|
+| First | `36ebc21` | 34 | 28 | 2 | 4 | 0 |
+| Rerun | `12d8f50` | 34 | 30 | 0 | 4 | 0 |
+
+28 + 2 + 4 = 34 and 30 + 0 + 4 = 34, the listed total (`Found 34 mutants to test`). The 2 misses of the first run (the control: the same command can report misses) were `<impl fmt::Debug for AccessToken>::fmt` and `<impl fmt::Display for AccessToken>::fmt` replaced with `Ok(Default::default())`, because the test only checked that the secret was absent, which empty output also satisfies. `token_response_gives_a_redacted_token_with_an_expiry` now asserts the exact text of both. Unbroken it passes; with `Display::fmt` replaced it fails at `src/auth.rs:380` (left `""`, right `"<redacted>"`), and with `Debug::fmt` replaced it fails at `:372` (left `""`, right `"AccessToken(<redacted>, expires_at: 3699)"`); each break was restored and `git diff` showed only the added assertions. The unviable 4 were not compared mutant by mutant between the two runs.
