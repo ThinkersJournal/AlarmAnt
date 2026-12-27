@@ -39,7 +39,7 @@ The Android app needs battery optimisation switched off for that one app (in the
 
 ## Daily self-test
 
-The self-test is off unless you set, on the server, `ALARMANT_SELFTEST_AT=HH:MM` (UTC, 24-hour, two digits each, for example `07:05`); it then raises a self-test alert once a day to the first contact's phone only (no escalation timer is started for it, so it never reaches the second phone or the PC alarm); `ALARMANT_SELFTEST_DEADLINE_MINUTES` (1 to 1439, default 60) is how long after it was sent a self-test may stay unacknowledged before it counts as failed; that check is made on the alert's record and has nothing to do with the escalation timer. A failed self-test is only logged, on the server's standard error as a line starting `alarmant: self-test failed` (or `could not be raised`): nobody is actively told, so read the log.
+The self-test is off unless you set, on the server, `ALARMANT_SELFTEST_AT=HH:MM` (UTC, 24-hour, two digits each, for example `07:05`); it then raises a self-test alert once a day to the first contact's phone only (no escalation timer is started for it, so it never reaches the second phone or the PC alarm); `ALARMANT_SELFTEST_DEADLINE_MINUTES` (1 to 1439, default 60) is how long after it was sent a self-test may stay unacknowledged before it counts as failed; that check is made on the alert's record and has nothing to do with the escalation timer. A failed self-test is only logged, on the server's standard error as a line starting `alarmant: self-test failed` (or `could not be raised`): nobody is actively told, so read the log. A passed self-test writes no line, so the log cannot tell a pass from a self-test that never ran.
 
 ## Watchdog and the Synapse bridge (not run live)
 
