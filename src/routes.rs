@@ -520,7 +520,12 @@ mod tests {
         let k = api_key_from_value(Some(&padded)).unwrap();
         assert!(k.matches(KEY));
         assert!(!format!("{k:?}").contains(KEY));
+        assert_eq!(format!("{k:?}"), "AckToken(<redacted>)");
         assert!(!KeyError::TooShort.to_string().contains("short\""));
+        assert_eq!(
+            KeyError::TooShort.to_string(),
+            "the API key is shorter than 32 characters"
+        );
         assert_eq!(
             api_key_from_env("ALARMANT_TEST_KEY_THAT_IS_NOT_SET").unwrap_err(),
             KeyError::NotSet

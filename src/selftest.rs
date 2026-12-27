@@ -562,6 +562,16 @@ mod tests {
         ] {
             let e = SelfTest::from_json(bad).unwrap_err();
             assert!(!e.contains("secret-x"), "{bad:?}");
+            assert!(
+                [
+                    "not JSON",
+                    "last_slot is not a number",
+                    "alert_id is not text",
+                    "reported is not true or false"
+                ]
+                .contains(&e),
+                "{bad:?}: {e}"
+            );
         }
     }
 
