@@ -22,6 +22,10 @@ import android.annotation.SuppressLint
 /** Plays the alarm on the alarm stream at maximum volume until [ACTION_STOP]. */
 class AlarmService : Service() {
     private var player: MediaPlayer? = null
+        set(value) {
+            field = value
+            current = value
+        }
     private var wakeLock: PowerManager.WakeLock? = null
     private var savedVolume: Int? = null
 
@@ -132,6 +136,10 @@ class AlarmService : Service() {
         /** Id of the alert this process is sounding; null in a process where the service is not running. */
         @Volatile
         var playingId: String? = null
+
+        /** The player now held, for tests: the system still lists a finished player as active. */
+        @Volatile
+        internal var current: MediaPlayer? = null
 
         fun startIntent(c: Context, alert: ActiveAlarm.Alert): Intent =
             Intent(c, AlarmService::class.java)
