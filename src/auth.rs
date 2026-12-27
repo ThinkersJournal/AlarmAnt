@@ -373,6 +373,11 @@ pub(crate) mod tests {
         assert_eq!(t.expose(), "ya29.secret");
         assert_eq!(t.expires_at, 3699);
         assert!(!format!("{t:?} {t}").contains("ya29"));
+        assert_eq!(
+            format!("{t:?}"),
+            "AccessToken(<redacted>, expires_at: 3699)"
+        );
+        assert_eq!(format!("{t}"), "<redacted>");
     }
 
     #[test]
