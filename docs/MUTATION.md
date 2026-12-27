@@ -84,3 +84,7 @@ cargo-mutants 27.1.0 at `fe77949`, one job, library tests only (`--cargo-test-ar
 | 8 | 5 | 0 | 3 | 0 |
 
 5 + 0 + 3 = 8, the listed total (`cargo mutants --file src/lib.rs --list` printed 8 lines). The 3 unviable are `Alert::restore`, `Alert::stage` and `Alert::state` replaced by `Default::default()` (the types have no `Default`, so the mutant does not compile).
+
+### Red-first check of the passed-self-test test (2026-12-27)
+
+Break: `v.is_failure()` replaced by `true` in `notify_failures` (`src/selftest.rs`), at `5b73f03`. Named test: `a_passed_self_test_writes_no_line_to_standard_error`. Unbroken: passed (0.12 s). Broken: red, the child wrote `alarmant: self-test failed: Passed alert=abc` and `sent=1`. The break was made in a separate worktree and restored (`git status` clean) before the worktree was removed.
