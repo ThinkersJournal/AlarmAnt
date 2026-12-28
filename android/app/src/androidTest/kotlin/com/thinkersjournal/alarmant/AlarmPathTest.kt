@@ -135,7 +135,10 @@ class AlarmPathTest {
         startService("it-6")
         assertTrue("alarm player never started", waitFor { alarmPlayers() >= 1 })
         Thread.sleep(length * 2 + 2_000)
-        assertEquals("the tone of $length ms did not repeat", 1, alarmPlayers())
+        assertEquals("the tone of $length ms did not repeat", true, AlarmService.current?.isPlaying)
+        // The stock tone may loop by itself, and a chosen tone may not: the player must be set to loop.
+        assertEquals("the player is not set to loop", true, AlarmService.current?.isLooping)
+        assertEquals(1, alarmPlayers())
     }
 
     @Test

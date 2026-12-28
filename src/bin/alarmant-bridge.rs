@@ -95,20 +95,13 @@ fn run() -> Result<(), String> {
     }
     .map_err(|e| e.to_string())?;
     // The watchdog heartbeat (docs/SYNAPSE-ADAPTER.md 5.1) is on only when its own key is set.
-    let heartbeat = match std::env::var("ALARMANT_HEARTBEAT_KEY") {
-        Ok(k) if !k.trim().is_empty() => Some(
-            match std::env::var("ALARMANT_BRIDGE_SERVER_CERT_FILE") {
-                Ok(p) if !p.trim().is_empty() => {
-                    let pem = std::fs::read(p.trim())
-                        .map_err(|_| "ALARMANT_BRIDGE_SERVER_CERT_FILE cannot be read")?;
-                    HeartbeatClient::trusting(&base, &k, &pem)
-                }
-                _ => HeartbeatClient::new(&base, &k),
-            }
-            .map_err(|e| e.to_string())?,
-        ),
-        _ => None,
-    };
+    let heartbeat = heartbeat_client(
+        &base,
+        std::env::var("ALARMANT_HEARTBEAT_KEY").ok().as_deref(),
+        std::env::var("ALARMANT_BRIDGE_SERVER_CERT_FILE")
+            .ok()
+            .as_deref(),
+    )?;
     std::fs::create_dir_all(&state_dir).map_err(|e| e.to_string())?;
     let open_file = state_dir.join("open-alerts.jsonl");
     let audit_file = state_dir.join("audit.jsonl");
@@ -213,6 +206,28 @@ fn ack_id(mail: &Mailbox, msg: &Value) -> Result<(), MailError> {
     mail.daemon
         .call(mail.role, "/v1/ack", Some(&json!({"message_id": id})))
         .map(|_| ())
+}
+
+/// The heartbeat client, or `None` (watchdog off) when no heartbeat key is set or it is only blanks. The
+/// server's own certificate is trusted when `cert_file` names one.
+fn heartbeat_client(
+    base: &str,
+    key: Option<&str>,
+    cert_file: Option<&str>,
+) -> Result<Option<HeartbeatClient>, String> {
+    let Some(k) = key.filter(|k| !k.trim().is_empty()) else {
+        return Ok(None);
+    };
+    match cert_file.filter(|p| !p.trim().is_empty()) {
+        Some(p) => {
+            let pem = std::fs::read(p.trim())
+                .map_err(|_| "ALARMANT_BRIDGE_SERVER_CERT_FILE cannot be read")?;
+            HeartbeatClient::trusting(base, k, &pem)
+        }
+        None => HeartbeatClient::new(base, k),
+    }
+    .map(Some)
+    .map_err(|e| e.to_string())
 }
 
 /// The watchdog's two fixed jobs (5.1): every 5 minutes send the canary (a mail to our own role that must
@@ -377,5 +392,44 @@ fn main() {
     if let Err(m) = run() {
         eprintln!("alarmant-bridge: {m}");
         std::process::exit(1);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::heartbeat_client;
+
+    const BASE: &str = "https://server.example.invalid:9443";
+    // A fake value of the right shape, built at run time so no secret-looking literal is committed.
+    fn key() -> String {
+        format!("EXAMPLE-NOT-A-SECRET-{}", "0".repeat(24))
+    }
+
+    /// README claim: the bridge posts heartbeats only when `ALARMANT_HEARTBEAT_KEY` is set. The watchdog is
+    /// on for a key and off for no key or a blank one.
+    #[test]
+    fn the_heartbeat_is_on_only_when_its_key_is_set() {
+        let k = key();
+        assert!(heartbeat_client(BASE, Some(&k), None).unwrap().is_some());
+        assert!(heartbeat_client(BASE, None, None).unwrap().is_none());
+        assert!(heartbeat_client(BASE, Some(""), None).unwrap().is_none());
+        assert!(heartbeat_client(BASE, Some("   "), None).unwrap().is_none());
+    }
+
+    #[test]
+    fn a_set_key_with_a_bad_server_address_or_certificate_file_stops_the_bridge() {
+        let k = key();
+        // control: the same key and the good address start it
+        assert!(heartbeat_client(BASE, Some(&k), None).is_ok());
+        assert!(heartbeat_client("http://example.com", Some(&k), None).is_err());
+        let missing = std::env::temp_dir().join("alarmant-no-such-cert.pem");
+        let err = heartbeat_client(BASE, Some(&k), missing.to_str()).unwrap_err();
+        assert_eq!(err, "ALARMANT_BRIDGE_SERVER_CERT_FILE cannot be read");
+        // a blank certificate setting is no certificate setting
+        assert!(
+            heartbeat_client(BASE, Some(&k), Some(" "))
+                .unwrap()
+                .is_some()
+        );
     }
 }

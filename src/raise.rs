@@ -324,6 +324,30 @@ mod tests {
     }
 
     #[test]
+    fn a_push_failure_answers_503_410_or_502_and_leaves_no_record() {
+        for (fail, error, status) in [
+            (
+                PushError::Transient("busy".into()),
+                RaiseError::Transient,
+                503,
+            ),
+            (PushError::TokenGone, RaiseError::DeviceGone, 410),
+            (PushError::Permanent("no".into()), RaiseError::Rejected, 502),
+        ] {
+            let (t, s) = (
+                Fake {
+                    fail: Some(fail),
+                    ..Fake::default()
+                },
+                MemoryStore::default(),
+            );
+            let e = run(KEY, OK_BODY, &device(), &t, &s).unwrap_err();
+            assert_eq!((&e, e.status()), (&error, status));
+            assert!(s.is_empty());
+        }
+    }
+
+    #[test]
     fn bad_bodies_are_400() {
         let long_title = format!(r#"{{"title":"{}","body":""}}"#, "x".repeat(101));
         let long_body = format!(r#"{{"title":"t","body":"{}"}}"#, "x".repeat(1001));

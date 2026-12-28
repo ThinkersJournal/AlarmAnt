@@ -230,6 +230,7 @@ mod tests {
         assert_eq!(e.state("a"), Some(AlertState::Escalated));
         assert!(e.tick(599, &ch).is_empty());
         e.tick(600, &ch);
+        assert!(e.tick(899, &ch).is_empty(), "3N, not sooner");
         let r = e.tick(900, &ch);
         assert_eq!(r[0].1.audit, vec![AuditEvent::Unresolved]);
         assert_eq!(e.state("a"), Some(AlertState::Unresolved));

@@ -165,6 +165,12 @@ mod tests {
         (s, code)
     }
 
+    /// The README states ten minutes.
+    #[test]
+    fn a_code_lasts_ten_minutes() {
+        assert_eq!(ENROLL_TTL_SECS, 600);
+    }
+
     #[test]
     fn a_fresh_code_is_accepted_once() {
         let (s, code) = store_with(1000);
@@ -274,5 +280,6 @@ mod tests {
         assert_ne!(a, b);
         assert_eq!(ea.expires_at, 5 + ENROLL_TTL_SECS);
         assert!(!format!("{ea:?}").contains(&a));
+        assert!(format!("{ea:?}").starts_with(r#"Enrollment { code: "<redacted>", "#));
     }
 }

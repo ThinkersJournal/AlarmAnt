@@ -471,6 +471,37 @@ mod tests {
         srv.shutdown().await.unwrap();
     }
 
+    /// README (A21): a key is any text of 32 or more characters (not bytes) once the ends are trimmed;
+    /// the characters themselves are not checked.
+    #[test]
+    fn a_key_is_judged_by_character_count_and_not_by_content() {
+        assert!(
+            api_key_from_value(Some(&"a".repeat(32))).is_ok(),
+            "control: 32 passes"
+        );
+        assert_eq!(
+            api_key_from_value(Some(&"a".repeat(31))).unwrap_err(),
+            KeyError::TooShort
+        );
+        assert!(
+            api_key_from_value(Some(&"é".repeat(32))).is_ok(),
+            "32 characters, 64 bytes"
+        );
+        assert_eq!(
+            api_key_from_value(Some(&"é".repeat(16))).unwrap_err(),
+            KeyError::TooShort,
+            "16 characters are 32 bytes and still too short"
+        );
+        assert!(
+            api_key_from_value(Some(&format!("{} {}", "a".repeat(16), "b".repeat(16)))).is_ok()
+        );
+        assert_eq!(
+            api_key_from_value(Some(&format!("  {}  ", "a".repeat(31)))).unwrap_err(),
+            KeyError::TooShort,
+            "the ends are trimmed before counting"
+        );
+    }
+
     #[test]
     fn api_key_rules() {
         assert_eq!(api_key_from_value(None).unwrap_err(), KeyError::NotSet);
@@ -489,7 +520,12 @@ mod tests {
         let k = api_key_from_value(Some(&padded)).unwrap();
         assert!(k.matches(KEY));
         assert!(!format!("{k:?}").contains(KEY));
+        assert_eq!(format!("{k:?}"), "AckToken(<redacted>)");
         assert!(!KeyError::TooShort.to_string().contains("short\""));
+        assert_eq!(
+            KeyError::TooShort.to_string(),
+            "the API key is shorter than 32 characters"
+        );
         assert_eq!(
             api_key_from_env("ALARMANT_TEST_KEY_THAT_IS_NOT_SET").unwrap_err(),
             KeyError::NotSet

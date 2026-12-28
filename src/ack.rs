@@ -402,6 +402,9 @@ mod tests {
         let t = AckToken::new("s3cret");
         let r = AlertRecord::sent("a", 1, t.clone());
         assert!(!format!("{t:?} {t} {r:?}").contains("s3cret"));
+        // what it does print, so a printer that prints nothing fails too
+        assert_eq!(format!("{t:?}"), "AckToken(<redacted>)");
+        assert_eq!(format!("{t}"), "<redacted>");
     }
 
     #[test]
@@ -436,6 +439,7 @@ mod tests {
         assert!(AckToken::from_digest_hex(&"g".repeat(64)).is_none());
         assert!(AckToken::from_digest_hex(&"é".repeat(32)).is_none());
         assert!(!format!("{t:?}").contains(&hex));
+        assert_eq!(format!("{t:?}"), "AckToken(<redacted>)");
     }
 
     #[test]

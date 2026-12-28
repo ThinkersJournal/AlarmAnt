@@ -360,6 +360,12 @@ mod tests {
         }
     }
 
+    /// The numbers the README states.
+    #[test]
+    fn beats_are_60_seconds_and_the_quiet_time_30_minutes() {
+        assert_eq!((BEAT_SECS, QUIET_AFTER_ACK), (60, 1800));
+    }
+
     #[test]
     fn two_missed_beats_page_nothing_and_the_third_pages_once() {
         let mut w = Watchdog::new(T0);

@@ -562,6 +562,16 @@ mod tests {
         ] {
             let e = SelfTest::from_json(bad).unwrap_err();
             assert!(!e.contains("secret-x"), "{bad:?}");
+            assert!(
+                [
+                    "not JSON",
+                    "last_slot is not a number",
+                    "alert_id is not text",
+                    "reported is not true or false"
+                ]
+                .contains(&e),
+                "{bad:?}: {e}"
+            );
         }
     }
 
@@ -598,6 +608,121 @@ mod tests {
             st2.next_wake(&s2, DAY0 + AT + 7, AT, DEADLINE),
             DAY0 + AT + 7
         );
+    }
+
+    /// A reported test does not hold the wake back once the next daily slot has come.
+    #[test]
+    fn next_wake_is_now_once_tomorrows_slot_has_come() {
+        let (t, s, mut st) = (Fake::default(), MemoryStore::default(), SelfTest::default());
+        tick(&mut st, &t, &s, DAY0 + AT);
+        tick(&mut st, &t, &s, DAY0 + AT + DEADLINE);
+        let tomorrow = DAY0 + DAY + AT + 3;
+        assert_eq!(st.next_wake(&s, tomorrow, AT, DEADLINE), tomorrow);
+        // control: a minute before the slot the wake is the slot itself
+        assert_eq!(
+            st.next_wake(&s, DAY0 + DAY + AT - 60, AT, DEADLINE),
+            DAY0 + DAY + AT
+        );
+    }
+
+    #[derive(Default)]
+    struct Told(Mutex<Vec<String>>);
+
+    impl FailureNotifier for Told {
+        fn verdict_failed(&self, verdict: Verdict, _: Option<&str>) {
+            self.0.lock().unwrap().push(format!("verdict {verdict:?}"));
+        }
+        fn raise_failed(&self, _: &RaiseError) {
+            self.0.lock().unwrap().push("raise".to_owned());
+        }
+    }
+
+    /// `notify_failures` returns how many failures it sent, one per failing verdict and one per failed raise.
+    #[test]
+    fn notify_failures_counts_what_it_sent() {
+        let told = Told::default();
+        let both = Tick {
+            verdict: Some(Verdict::NotAcked),
+            raised: Some(Err(RaiseError::Transient)),
+        };
+        assert_eq!(notify_failures(&both, Some("a"), &told), 2);
+        assert_eq!(*told.0.lock().unwrap(), vec!["verdict NotAcked", "raise"]);
+        let one = Tick {
+            verdict: Some(Verdict::Lost),
+            raised: Some(Ok("b".to_owned())),
+        };
+        assert_eq!(notify_failures(&one, None, &told), 1);
+        let none = Tick {
+            verdict: Some(Verdict::Passed),
+            raised: None,
+        };
+        assert_eq!(
+            notify_failures(&none, None, &told),
+            0,
+            "control: a pass tells nobody"
+        );
+    }
+
+    /// The service's notifier writes one line per failure on the process's standard error. The test
+    /// runs itself again as a child with the capture off and reads the child's standard error.
+    #[test]
+    fn log_notifier_lines_reach_standard_error() {
+        if std::env::var_os("ALARMANT_LOGNOTIFIER_CHILD").is_some() {
+            LogNotifier.verdict_failed(Verdict::NotAcked, Some("abc"));
+            LogNotifier.raise_failed(&RaiseError::Transient);
+            return;
+        }
+        let out = std::process::Command::new(std::env::current_exe().unwrap())
+            .args([
+                "--exact",
+                "selftest::tests::log_notifier_lines_reach_standard_error",
+                "--nocapture",
+                "--test-threads=1",
+            ])
+            .env("ALARMANT_LOGNOTIFIER_CHILD", "1")
+            .output()
+            .unwrap();
+        let err = String::from_utf8_lossy(&out.stderr);
+        assert!(out.status.success(), "{err}");
+        assert!(
+            err.contains("alarmant: self-test failed: NotAcked alert=abc"),
+            "{err}"
+        );
+        assert!(
+            err.contains("alarmant: self-test could not be raised: Transient"),
+            "{err}"
+        );
+    }
+
+    /// A passed self-test and a successful raise write nothing to standard error (the README says the
+    /// log cannot tell a pass from a self-test that never ran). The test runs itself as a child with
+    /// the capture off, so the child's standard error can be read; the marker line proves the child
+    /// reached its end, and `log_notifier_lines_reach_standard_error` shows a failure line does arrive.
+    #[test]
+    fn a_passed_self_test_writes_no_line_to_standard_error() {
+        if std::env::var_os("ALARMANT_PASSED_CHILD").is_some() {
+            let tick = Tick {
+                verdict: Some(Verdict::Passed),
+                raised: Some(Ok("abc".to_owned())),
+            };
+            let sent = notify_failures(&tick, Some("abc"), &LogNotifier);
+            eprintln!("child-reached-the-end sent={sent}");
+            return;
+        }
+        let out = std::process::Command::new(std::env::current_exe().unwrap())
+            .args([
+                "--exact",
+                "selftest::tests::a_passed_self_test_writes_no_line_to_standard_error",
+                "--nocapture",
+                "--test-threads=1",
+            ])
+            .env("ALARMANT_PASSED_CHILD", "1")
+            .output()
+            .unwrap();
+        let err = String::from_utf8_lossy(&out.stderr);
+        assert!(out.status.success(), "{err}");
+        assert!(err.contains("child-reached-the-end sent=0"), "{err}");
+        assert!(!err.contains("alarmant: self-test"), "{err}");
     }
 
     #[test]
