@@ -1097,9 +1097,9 @@ dependencies = [
 
 [[package]]
 name = "httpant-client"
-version = "0.10.10"
+version = "0.11.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "6ea72fe040fd89ae1a1aec9be5c24c1eca0edce444379ab5e85115be46900c81"
+checksum = "374b2d187fb4e22001d9f7593cc86d1423c7435de169830ea4a7a1a3d6fddefd"
 dependencies = [
  "bytes",
  "http-body",
@@ -1109,6 +1109,8 @@ dependencies = [
  "hyper-util",
  "rustls",
  "rustls-native-certs",
+ "serde",
+ "serde_json",
  "tokio",
  "tower",
  "webpki-roots",
@@ -1116,9 +1118,9 @@ dependencies = [
 
 [[package]]
 name = "httpant-core"
-version = "0.10.10"
+version = "0.11.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "ef1688e382d0e674758b494c20be9264c9d99b16fa633798730b62e36e78ec34"
+checksum = "faf97728797c653629b98d6e3d8fe2aa2f3d3d50ccd46e443a389094a4b1c20c"
 dependencies = [
  "bytes",
  "http",
@@ -1133,9 +1135,9 @@ dependencies = [
 
 [[package]]
 name = "httpant-server"
-version = "0.10.10"
+version = "0.11.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "a4a12bb6d8409227a94a96a7cfade34d000ec55a52827f6a598a687c4f5d32c9"
+checksum = "d47dda0c19794394533182e4bae358e73c1550235f4ce2d3d80cfa189776c71d"
 dependencies = [
  "http-body",
  "httpant-core",
