@@ -1,6 +1,6 @@
 # README claims census
 
-Each claim in `README.md` with the test that holds it, or `untested`. Read from the sources on 2026-12-25 (branch of 6624a96); names were read, and whether each test turns red when its claim breaks is a separate check.
+Each claim in `README.md` with the test that holds it, or `untested`. The first rows were read from the sources on 2026-12-25 (branch of 6624a96), the later ones on 2026-12-26 and 2026-12-27; not every sentence of the rewritten README has a row yet; names were read, and whether each test turns red when its claim breaks is a separate check.
 
 | Area | Claim | Test |
 |---|---|---|
@@ -62,6 +62,8 @@ Each claim in `README.md` with the test that holds it, or `untested`. Read from 
 | Phone | The setup screen lists six steps with OK or MISSING | read at `SetupActivity.kt:52-105`; no Kotlin test names it: UNTESTED |
 | Self-test | It is raised to the first contact's phone only and starts no escalation timer | `a_self_test_pushes_the_first_phone_once_and_starts_no_timer`, `a_missed_self_test_is_only_noted_and_never_escalates`; hand breaks 2026-12-26 (a second push in `src/selftest.rs`; an escalation timer registered in `selftest_loop`): each turns the first test red by name |
 | Keys | The admin key file's first line, trimmed, at least 32 characters; the admin client speaks plain `http://` to a loopback address | read at `src/adminapi.rs:52-55` and `:149`; `api_key_from_value` (`src/routes.rs:55`) trims; UNTESTED as README claims |
+| Alert | The first refusal in an hour over the rate limit raises a throttle notice that escalates; the refused alert is not sent | read at `src/serve.rs:208-231` and `src/ratelimit.rs` (`notice_due`); UNTESTED as a README claim here |
+| Install | Building needs Rust 1.98; the published crate is 0.5.4 | `CHANGELOG.md` 0.6.0 entry; crates.io read 2026-12-27; no build on the stated floor was run: UNTESTED |
 
 Two claims were wrong and are corrected in `README.md`: the crate is published well past 0.0.0, and its list of what the repository holds was out of date.
 
