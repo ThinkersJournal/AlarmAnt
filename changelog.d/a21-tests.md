@@ -1,0 +1,3 @@
+kind: tests that pin what the README says, and two mutation-testing records
+---
+New tests for README claims: the 503, 410 and 502 answers to a failed push, the heartbeat, quiet-time and enrolment-code durations, that the third escalation step does not fire before 3N, that the bridge sends a heartbeat only when its key is set, that a passed self-test writes no line, and, on the Android emulator, that the alarm player is set to loop (the old test passed with looping switched off). Secrets-never-print tests also check what is printed. Mutation records for `src/selftest.rs`, `src/lib.rs` and `src/auth.rs` are in `docs/MUTATION.md`. README, roadmap and claims census updated with what was read from the sources.
