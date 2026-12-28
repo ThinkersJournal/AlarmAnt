@@ -280,5 +280,6 @@ mod tests {
         assert_ne!(a, b);
         assert_eq!(ea.expires_at, 5 + ENROLL_TTL_SECS);
         assert!(!format!("{ea:?}").contains(&a));
+        assert!(format!("{ea:?}").starts_with(r#"Enrollment { code: "<redacted>", "#));
     }
 }

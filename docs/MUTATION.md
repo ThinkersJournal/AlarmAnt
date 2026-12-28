@@ -52,7 +52,17 @@ cargo-mutants 27.1.0 at `8b499c2`, one job, library tests only (`--cargo-test-ar
 
 At `35d2180` (later commits: documentation and changelog only), only the mutants in `next_wake`, `notify_failures` and `LogNotifier`: 23 listed, 19 caught, 2 missed, 2 unviable, 0 timeouts (19 + 2 + 2 = 23); baseline passed (252 s build, 12 s test). New tests: `next_wake_is_now_once_tomorrows_slot_has_come` (with a control a minute before the slot) and `notify_failures_counts_what_it_sent` (with a control where a pass tells nobody).
 
-Still missed, by design: `LogNotifier::verdict_failed` and `raise_failed` only write one line to standard error, and a library test cannot read the test process's standard error. The README says where a failed self-test is logged; that sentence is UNTESTED here. Catching it needs the served binary run with a failing self-test and its standard error read (the way `an_accepted_pause_is_audited_by_the_served_binary` does for the pause line).
+Both `LogNotifier` mutants are caught on this branch by `log_notifier_lines_reach_standard_error`, which runs the test binary again as a child process and reads its standard error. The full rerun below is the total for this file.
+
+### Full rerun with all the self-test tests (2026-12-26)
+
+cargo-mutants 27.1.0 at `08c0768`, one job, library tests only, `--no-shuffle`. The unmutated baseline passed (170 s build, 9 s test).
+
+| Listed | Caught | Missed | Unviable | Timeouts |
+|---|---|---|---|---|
+| 77 | 70 | 0 | 7 | 0 |
+
+70 + 0 + 7 = 77, the listed total, the same 77 as the first run at `8b499c2`. Control: that first run, with the same command, listed 5 missed (`:161`, `:194`, `:198`, `:214`, `:218`), so the command can report misses. The unviable count is 7 here and 8 there; the listing was not compared mutant by mutant.
 
 ### Red-first checks of the two README tests added with A21 (2026-12-26)
 
@@ -64,3 +74,28 @@ Each test is green unbroken, then red under a hand break that was restored after
 | `PcClient::trusting` no longer adds the server's certificate (`src/pcclient.rs`) | `the_pc_server_host_must_be_one_the_certificate_names` (and `a_self_signed_server_is_trusted_only_with_its_own_certificate`) | red at the control (the certificate's own name no longer answers) |
 
 The hostname refusal itself is the TLS library's: `httpant-client` 0.10.10 has no switch to turn hostname checking off (its trust methods are `root_store` and `add_root_pem`), so a break that accepts `127.0.0.1` could not be built. The test pins the library's behaviour for the README sentence; a regression in the library's hostname check would show as its `127.0.0.1` assertion failing, which this check did not demonstrate.
+
+## `src/lib.rs` (2026-12-27)
+
+cargo-mutants 27.1.0 at `fe77949`, one job, library tests only (`--cargo-test-arg=--lib`), `--no-shuffle`. The unmutated baseline passed (244 s build, 9 s test).
+
+| Listed | Caught | Missed | Unviable | Timeouts |
+|---|---|---|---|---|
+| 8 | 5 | 0 | 3 | 0 |
+
+5 + 0 + 3 = 8, the listed total (`cargo mutants --file src/lib.rs --list` printed 8 lines). The 3 unviable are `Alert::restore`, `Alert::stage` and `Alert::state` replaced by `Default::default()` (the types have no `Default`, so the mutant does not compile).
+
+### Red-first check of the passed-self-test test (2026-12-27)
+
+Break: `v.is_failure()` replaced by `true` in `notify_failures` (`src/selftest.rs`), at `5b73f03`. Named test: `a_passed_self_test_writes_no_line_to_standard_error`. Unbroken: passed (0.12 s). Broken: red, the child wrote `alarmant: self-test failed: Passed alert=abc` and `sent=1`. The break was made in a separate worktree and restored (`git status` clean) before the worktree was removed.
+
+## `src/auth.rs` (2026-12-27)
+
+cargo-mutants 27.1.0, one job, library tests only (`--cargo-test-arg=--lib`), `--no-shuffle`, over a clean tree.
+
+| Run | Head | Listed | Caught | Missed | Unviable | Timeouts |
+|---|---|---|---|---|---|---|
+| First | `36ebc21` | 34 | 28 | 2 | 4 | 0 |
+| Rerun | `12d8f50` | 34 | 30 | 0 | 4 | 0 |
+
+28 + 2 + 4 = 34 and 30 + 0 + 4 = 34, the listed total (`Found 34 mutants to test`). The 2 misses of the first run (the control: the same command can report misses) were `<impl fmt::Debug for AccessToken>::fmt` and `<impl fmt::Display for AccessToken>::fmt` replaced with `Ok(Default::default())`, because the test only checked that the secret was absent, which empty output also satisfies. `token_response_gives_a_redacted_token_with_an_expiry` now asserts the exact text of both. Unbroken it passes; with `Display::fmt` replaced it fails at `src/auth.rs:380` (left `""`, right `"<redacted>"`), and with `Debug::fmt` replaced it fails at `:372` (left `""`, right `"AccessToken(<redacted>, expires_at: 3699)"`); each break was restored and `git diff` showed only the added assertions. The unviable 4 were not compared mutant by mutant between the two runs.

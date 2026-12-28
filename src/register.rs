@@ -589,6 +589,7 @@ mod tests {
             texts.push(response(&go(&r, Some(wrong), body, 1001)).1.to_string());
         }
         for t in texts {
+            assert!(!t.is_empty(), "an empty answer proves nothing");
             for secret in [r.code.as_str(), "WRONG-CODE-VALUE", "SECRET-FCM-TOKEN"] {
                 assert!(!t.contains(secret), "{t}");
             }

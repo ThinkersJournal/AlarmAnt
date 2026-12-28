@@ -210,6 +210,13 @@ mod tests {
         assert!(!format!("{t:?}").contains("secret-token-value"));
         assert!(!format!("{t}").contains("secret-token-value"));
         assert!(!format!("{:?}", Holder(&t)).contains("secret-token-value"));
+        // what it does print, so a printer that prints nothing fails too
+        assert_eq!(format!("{t:?}"), "DeviceToken(<redacted>)");
+        assert_eq!(format!("{t}"), "<redacted>");
+        assert_eq!(
+            format!("{:?}", Holder(&t)),
+            "Holder(DeviceToken(<redacted>))"
+        );
     }
 
     #[test]

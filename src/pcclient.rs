@@ -370,6 +370,10 @@ mod tests {
     fn debug_never_shows_the_key() {
         let c = PcClient::new("https://a.example", "sekret-key").unwrap();
         assert!(!format!("{c:?}").contains("sekret"));
+        assert_eq!(
+            format!("{c:?}"),
+            r#"PcClient { base: "https://a.example", .. }"#
+        );
     }
 
     // End to end against the real routes.
