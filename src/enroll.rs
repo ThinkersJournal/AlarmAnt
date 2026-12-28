@@ -165,6 +165,12 @@ mod tests {
         (s, code)
     }
 
+    /// The README states ten minutes.
+    #[test]
+    fn a_code_lasts_ten_minutes() {
+        assert_eq!(ENROLL_TTL_SECS, 600);
+    }
+
     #[test]
     fn a_fresh_code_is_accepted_once() {
         let (s, code) = store_with(1000);
