@@ -52,7 +52,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       # CodeRipper's composite action runs the checksummed cargo-deny release binary (no Docker Hub pull); pinned to a full commit SHA.
-      - uses: ciresnave/coderipper/.github/actions/cargo-deny@28e8dec6ee5376835ad7f76ca94dec315a8232a7 # coderipper 0.52.7 (cargo-deny 0.20.2, SHA-256 checked)
+      - uses: ciresnave/coderipper/.github/actions/cargo-deny@ada5bde4dea409126050480e732e204738b79276 # coderipper 0.54.1 (cargo-deny 0.20.2, SHA-256 checked)
         with:
           command: check advisories licenses bans sources
 
@@ -120,4 +120,4 @@ jobs:
   portfolio:
     permissions:
       contents: read
-    uses: ciresnave/coderipper/.github/workflows/portfolio.yml@c03f53c0705871580796691d966076fd03515e29 # CodeRipper 0.48.20
+    uses: ciresnave/coderipper/.github/workflows/portfolio.yml@ada5bde4dea409126050480e732e204738b79276 # CodeRipper 0.54.1

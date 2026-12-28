@@ -849,6 +849,21 @@ mod tests {
         assert_never_escalated(&app);
     }
 
+    /// README: the daily self-test is raised to the first contact's phone only and starts no
+    /// escalation timer, so it never reaches the second phone or the PC alarm.
+    #[tokio::test]
+    async fn a_self_test_pushes_the_first_phone_once_and_starts_no_timer() {
+        let now = Arc::new(AtomicU64::new(100_000));
+        let app = app(Arc::clone(&now));
+        let (state, notes) = Default::default();
+        self_test_steps(&app, &now, &state, &notes, 1).await;
+        let sent = app.transport.0.lock().unwrap();
+        assert_eq!(sent.len(), 1, "exactly one phone is pushed");
+        assert!(sent[0].starts_with("p1:"), "the first contact only");
+        drop(sent);
+        assert_never_escalated(&app);
+    }
+
     struct Down;
     impl PushTransport for Down {
         fn send(

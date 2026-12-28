@@ -1,6 +1,6 @@
 # README claims census
 
-Each claim in `README.md` with the test that holds it, or `untested`. Read from the sources on 2026-12-25 (branch of 6624a96); names were read, and whether each test turns red when its claim breaks is a separate check.
+Each claim in `README.md` with the test that holds it, or `untested`. The first rows were read from the sources on 2026-12-25 (branch of 6624a96), the later ones on 2026-12-26 and 2026-12-27; not every sentence of the rewritten README has a row yet; names were read, and whether each test turns red when its claim breaks is a separate check.
 
 | Area | Claim | Test |
 |---|---|---|
@@ -39,6 +39,24 @@ Each claim in `README.md` with the test that holds it, or `untested`. Read from 
 | Keys | Never printed | `token_never_prints`, `device_token_never_prints`, `debug_never_prints_the_key`, `errors_and_debug_never_carry_secrets_or_response_bodies`, `debug_never_shows_the_key` |
 | Phone | Battery optimisation must be off; an unacknowledged self-test shows when the app stops waking | untested: needs a real phone left idle (Android only), not done |
 | Licence | MIT OR Apache-2.0 | `LICENSE-MIT`, `LICENSE-APACHE` |
+| Alert | Escalation steps at N, 2N, 3N (unresolved); `ALARMANT_MINUTES` 1 to 120, default 5 | `timer_escalates_to_second_app_then_pc_and_an_ack_ends_it`; read at `src/escalate.rs:156-170` (`tick` restarts the timer at now+N), `src/lib.rs:157` (the third ends Unresolved), `src/wire.rs:24` (`MAX_MINUTES`); a hand break on the 2N/3N timing was not run at 4c0174f: UNTESTED as a number |
+| Enrolment | The self-signed certificate is valid 1975-01-01 to 4096-01-01 | UNTESTED: read from the `rcgen` 0.14.12 source (`src/certificate.rs:84-85`) behind `generate_simple_self_signed` (`src/tls.rs:172`), not from a certificate this repository made |
+| Alert | The daily self-test is not counted against the per-key alert limits | UNTESTED: read in `src/serve.rs:170-179` (the limiter is held by the `POST /alert` route) and `src/selftest.rs:107` (the self-test calls `raise_authorised`) |
+| Watchdog | 60 s beats; 3 misses page, 3 good clear; 30 min quiet after an ack; 2 pages an hour | `two_missed_beats_page_nothing_and_the_third_pages_once` (3), `at_most_two_pages_an_hour_and_the_hold_is_audited_once` (2); `BEAT_SECS` 60 and `QUIET_AFTER_ACK` 30 min (`src/watchdog.rs:13,17`) UNTESTED as numbers: the tests are written in `BEAT_SECS` |
+| Alert | `POST /alert` body: both fields required strings, title not blank and at most 100 characters, body at most 1000; 400 for a bad body, 409 with no enrolled phone | `bad_bodies_are_400`, `no_registered_device_is_409`; limits at `src/raise.rs:16-18,89-96` |
+| Alert | `POST /alert` needs no `Content-Type` header | UNTESTED: read in `src/serve.rs:178-215` (only `Authorization` is read from the request; `CONTENT_TYPE` appears in that file only on a response at `:273`); the tests do not send the call without the header |
+| Watchdog | A heartbeat body is exactly the three keys `synapse` (`up`/`down`), `canary` (`ok`/`late`), `bridge` (`up`), sent as `Authorization: Bearer <heartbeat key>`; a bad beat is `down` or `late`; any other body is a 400 and not a beat | `parse_heartbeat` cases at `src/watchdog.rs:339-357`; Bearer read at `src/heartbeat.rs:54`, the 400 for an unparsable body at `:62-63`; the 400 itself is UNTESTED here |
+| Alert | `ALARMANT_SELFTEST_AT` is two-digit 24-hour `HH:MM`; deadline 1 to 1439 minutes; setting both TLS files and the self-signed names is refused at start | read at `src/selftest.rs:300-317` and `src/main.rs:228-231`; UNTESTED as README claims here |
+| Pieces | `alarmant-pc` takes no arguments | read at `src/bin/alarmant-pc.rs:19-30` (`USAGE`, `env_only`); UNTESTED as a README claim |
+| Watchdog | The pause audit is the line `alarmant: watchdog paused for N min` on standard error | `an_accepted_pause_is_audited_by_the_served_binary` (read at `src/watchstate.rs:71`) |
+| Enrolment | An enrolment code is valid 10 minutes and one-time | read at `src/enroll.rs:16` (`ENROLL_TTL_SECS` 600) and its module doc; no hand break run: UNTESTED as a README claim |
+| Self-test | The deadline is checked on the record, independent of the escalation chain | read at `src/selftest.rs:70-80` (`now - sent_at >= deadline_secs`); UNTESTED as a README claim |
+| PC | The PC alarm polls, sounds a siren until Stop (which acknowledges), and cannot wake a PC | read in the header of `src/bin/alarmant-pc.rs`; Windows-only, not run here: UNTESTED |
+| Phone | The setup screen lists six steps with OK or MISSING | read at `SetupActivity.kt:52-105`; no Kotlin test names it: UNTESTED |
+| Self-test | It is raised to the first contact's phone only and starts no escalation timer | `a_self_test_pushes_the_first_phone_once_and_starts_no_timer`, `a_missed_self_test_is_only_noted_and_never_escalates`; hand breaks 2026-12-26 (a second push in `src/selftest.rs`; an escalation timer registered in `selftest_loop`): each turns the first test red by name |
+| Keys | The admin key file's first line, trimmed, at least 32 characters; the admin client speaks plain `http://` to a loopback address | read at `src/adminapi.rs:52-55` and `:149`; `api_key_from_value` (`src/routes.rs:55`) trims; UNTESTED as README claims |
+| Alert | The first refusal in an hour over the rate limit raises a throttle notice that escalates; the refused alert is not sent | read at `src/serve.rs:208-231` and `src/ratelimit.rs` (`notice_due`); UNTESTED as a README claim here |
+| Install | Building needs Rust 1.98; the published crate is 0.5.4 | `CHANGELOG.md` 0.6.0 entry; crates.io read 2026-12-27; no build on the stated floor was run: UNTESTED |
 
 Two claims were wrong and are corrected in `README.md`: the crate is published well past 0.0.0, and its list of what the repository holds was out of date.
 
